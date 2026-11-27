@@ -22,6 +22,29 @@ object MealLimit {
         }
     }
 
+    /**
+     * Meals since midnight that the feeder tried but could not give (for example no food came out).
+     * They do not count toward the limit, so Home says so instead of the count just going back down.
+     * Skips by the feeder's own rules (daily limit, cooldown) are not failures and are left out.
+     */
+    @JvmStatic
+    fun failedToday(feedings: List<Map<*, *>>, now: Long = System.currentTimeMillis()): Int {
+        val midnight = startOfDay(now)
+        return feedings.count { row ->
+            val time = (row["time"] as? Number)?.toLong() ?: (row["time"] as? String)?.toLongOrNull() ?: 0L
+            time in midnight..now && row["status"]?.toString()?.lowercase() == "failed" &&
+                MealAlerts.reason(row["result"]?.toString()) != null
+        }
+    }
+
+    /** "1 of 3 meals today", plus "· 1 failed" when a meal could not be given today. */
+    @JvmStatic
+    fun todayText(mealsToday: Int, failedToday: Int, limit: Int): String {
+        val count = if (canFeed(mealsToday, limit)) "$mealsToday of $limit meals today"
+                    else "Limit reached ($mealsToday of $limit)"
+        return if (failedToday > 0) "$count · $failedToday failed" else count
+    }
+
     @JvmStatic
     fun canFeed(mealsToday: Int, limit: Int): Boolean = mealsToday < limit
 

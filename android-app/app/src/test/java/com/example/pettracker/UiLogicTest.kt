@@ -108,6 +108,26 @@ class UiLogicTest {
     }
 
     @Test
+    fun countsTodaysFailedMealsButNotRuleSkips() {
+        val rows = listOf(
+            mapOf("time" to at(0, 8), "status" to "fed", "result" to "OK FED 1"),
+            mapOf("time" to at(0, 9), "status" to "failed", "result" to "ERR NO FOOD"),     // counts
+            mapOf("time" to at(0, 10), "status" to "failed", "result" to "ERR COOLDOWN"),   // a rule, not a failure
+            mapOf("time" to at(0, 11), "status" to "failed", "result" to "ERR DAILY LIMIT"),
+            mapOf("time" to at(1, 9), "status" to "failed", "result" to "ERR NO FOOD")      // yesterday
+        )
+        assertEquals(1, MealLimit.mealsToday(rows, now))
+        assertEquals(1, MealLimit.failedToday(rows, now))
+    }
+
+    @Test
+    fun todayTextShowsFailedMeals() {
+        assertEquals("1 of 6 meals today", MealLimit.todayText(1, 0, 6))
+        assertEquals("0 of 6 meals today · 1 failed", MealLimit.todayText(0, 1, 6))
+        assertEquals("Limit reached (3 of 3) · 2 failed", MealLimit.todayText(3, 2, 3))
+    }
+
+    @Test
     fun limitStopsFeeding() {
         assertTrue(MealLimit.canFeed(2, 3))
         assertFalse(MealLimit.canFeed(3, 3))

@@ -108,7 +108,7 @@ class FeedingHistoryActivity : Activity() {
         time.setTypeface(time.typeface, Typeface.BOLD)
         time.setTextColor(getColor(R.color.text_primary))
         val detail = TextView(this, null, 0, R.style.Pt_Body)
-        val gramsPart = if (meal.grams != null && meal.grams > 0) " · ${meal.grams} g" else ""
+        val gramsPart = FeedingHistory.gramsText(meal)
         detail.text = "${FeedingHistory.portionName(meal.portion)} portion$gramsPart · ${FeedingHistory.sourceName(meal.source)}"
         left.addView(time)
         left.addView(detail)

@@ -7,11 +7,14 @@
 
 `food_level_test/` is the IR sensor test used to calibrate the food level (FD-4.1).
 
+`scale_calibration/` finds the bowl scale's calibration factor (FD-3). It is its own sketch: the Arduino IDE compiles every .ino in a folder together, so it cannot sit next to `feeder_bluetooth.ino`.
+
 ## Arduino IDE settings
 
 - Board: **ESP32 Dev Module**
 - Tools > Partition Scheme: **Huge APP (3MB No OTA/1MB SPIFFS)**. Bluetooth and Wi-Fi together do not fit in the default.
-- Libraries (Library Manager): **ESP32Servo** (Kevin Harrington) and **ArduinoJson** (Benoit Blanchon).
+- Libraries (Library Manager): **ESP32Servo** (Kevin Harrington), **ArduinoJson** (Benoit Blanchon) and **HX711** (Bogdan Necula).
+- Tools > Upload Speed: **115200** if the upload fails at the default speed.
 
 ## Wi-Fi and Firebase (COM-3.3)
 

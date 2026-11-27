@@ -55,6 +55,17 @@ object FeedingHistory {
         else -> "Medium"
     }
 
+    /**
+     * " · 12 g" after the portion. Shown for every meal the feeder weighed, also 0 g, so a meal
+     * where nothing came out still says so. Empty while waiting, or for a feeder without a scale.
+     */
+    @JvmStatic
+    fun gramsText(meal: Meal): String = when {
+        meal.grams == null || meal.grams < 0 -> ""
+        meal.state == State.GIVEN || meal.state == State.FAILED -> " · ${meal.grams} g"
+        else -> ""
+    }
+
     @JvmStatic
     fun sourceName(source: String): String = when (source) {
         "feed_now", "manual" -> "Feed Now"

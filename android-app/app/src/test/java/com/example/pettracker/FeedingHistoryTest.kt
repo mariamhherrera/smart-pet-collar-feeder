@@ -67,4 +67,13 @@ class FeedingHistoryTest {
         assertEquals("Scheduled", FeedingHistory.sourceName("scheduled"))
         assertEquals("No reply from the feeder", FeedingHistory.stateName(State.NO_REPLY))
     }
+
+    @Test
+    fun gramsShownForWeighedMealsEvenZero() {
+        fun meal(state: State, grams: Int?) = FeedingHistory.Meal(now, 2, "feed_now", state, grams)
+        assertEquals(" · 12 g", FeedingHistory.gramsText(meal(State.GIVEN, 12)))
+        assertEquals(" · 0 g", FeedingHistory.gramsText(meal(State.FAILED, 0)))   // nothing came out
+        assertEquals("", FeedingHistory.gramsText(meal(State.GIVEN, null)))      // feeder without a scale
+        assertEquals("", FeedingHistory.gramsText(meal(State.WAITING, null)))
+    }
 }

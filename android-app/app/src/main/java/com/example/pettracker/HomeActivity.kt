@@ -54,6 +54,7 @@ class HomeActivity : Activity() {
 
     // UI-8.3: meals given today, from the feeding history in Firebase
     private var mealsToday = 0
+    private var failedToday = 0   // meals the feeder could not give today (shown next to the count)
     private var lastLocation: CollarReading? = null // newest reading that had a GPS position
 
     // Feeder (FD-2.1): one Bluetooth link to PetFeeder_ESP32
@@ -295,7 +296,7 @@ class HomeActivity : Activity() {
         val limit = SettingsStorage(this).mealLimit
         // UI-8.3: a warning once the limit is reached (the feeder skips scheduled meals too)
         val reached = !MealLimit.canFeed(mealsToday, limit)
-        textMealsToday.text = if (reached) "Limit reached ($mealsToday of $limit)" else "$mealsToday of $limit meals today"
+        textMealsToday.text = MealLimit.todayText(mealsToday, failedToday, limit)
         textMealsToday.setTextColor(if (reached) 0xFFDC2626.toInt() else getColor(R.color.text_secondary))
     }
 
@@ -407,6 +408,7 @@ class HomeActivity : Activity() {
             onValue = { rows ->
                 runOnUiThread {
                     mealsToday = MealLimit.mealsToday(rows)
+                    failedToday = MealLimit.failedToday(rows)
                     showMealsToday()
                 }
             },

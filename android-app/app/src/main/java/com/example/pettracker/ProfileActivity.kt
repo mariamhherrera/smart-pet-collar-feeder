@@ -16,7 +16,8 @@ import com.google.firebase.database.ValueEventListener
 
 /**
  * UI-7.2 Pet profile, and the collar linked to the pet (COM-4).
- * Right after registering it is step 1 of 2 ([EXTRA_SETUP]): saving opens Pair your collar.
+ * Right after registering it is step 1 of 3 ([EXTRA_SETUP]): saving opens Pair your collar,
+ * then Pair your feeder.
  */
 class ProfileActivity : Activity() {
 

@@ -1,6 +1,7 @@
 package com.example.pettracker
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -17,7 +18,7 @@ import java.util.Date
 /**
  * COM-4.2 Pair your collar.
  *
- * Opened right after the pet profile is saved (step 2 of 2), or from the pet profile
+ * Opened right after the pet profile is saved (step 2 of 3, then Pair your feeder), or from the pet profile
  * ("Pair collar" / "Change collar").
  *
  *  1. Looking for the collar: listens for collars that sent data in the last minute
@@ -31,7 +32,7 @@ import java.util.Date
 class PairCollarActivity : Activity() {
 
     companion object {
-        /** True right after registering: shows "Step 2 of 2". */
+        /** True right after registering: shows "Step 2 of 3", and goes on to Pair your feeder. */
         const val EXTRA_SETUP = "setup"
 
         /** If nothing is found after 45 seconds, give a hint. */
@@ -81,7 +82,7 @@ class PairCollarActivity : Activity() {
         }
         findViewById<Button>(R.id.buttonPairSecond).setOnClickListener {
             if (busy) return@setOnClickListener
-            if (foundId == null) finish()   // Skip for now / Cancel
+            if (foundId == null) done()   // Skip for now / Cancel
             else notMyCollar()
         }
 
@@ -218,7 +219,7 @@ class PairCollarActivity : Activity() {
                     showError("$error Tap \"Link to $petName\" to try again.")
                 } else {
                     Toast.makeText(this, "Collar $id linked to $petName", Toast.LENGTH_SHORT).show()
-                    finish()
+                    done()
                 }
             }
         }
@@ -231,6 +232,15 @@ class PairCollarActivity : Activity() {
     }
 
     // ---------- Small helpers ----------
+
+    /** Leaves the page. During setup, step 3 (Pair your feeder) comes next, linked or skipped. */
+    private fun done() {
+        if (intent.getBooleanExtra(EXTRA_SETUP, false)) {
+            startActivity(Intent(this, PairFeederActivity::class.java)
+                .putExtra(PairFeederActivity.EXTRA_SETUP, true))
+        }
+        finish()
+    }
 
     private fun setBusy(isBusy: Boolean) {
         busy = isBusy

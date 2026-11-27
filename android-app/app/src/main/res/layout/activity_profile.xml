@@ -26,12 +26,12 @@
             android:paddingTop="20dp"
             android:paddingBottom="32dp">
 
-            <!-- Only shown right after registering (step 2 = pair the collar) -->
+            <!-- Only shown right after registering (step 2 = pair the collar, step 3 = pair the feeder) -->
             <TextView
                 android:id="@+id/textProfileStep"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Step 1 of 2"
+                android:text="Step 1 of 3"
                 style="@style/Pt.Label"
                 android:textColor="@color/primary_dark"
                 android:background="@drawable/bg_step"

@@ -99,8 +99,8 @@ class RegisterActivity : Activity() {
     }
 
     /**
-     * Opens Home with the pet profile on top of it (step 1 of 2).
-     * Saving the profile opens Pair your collar (step 2, COM-4).
+     * Opens Home with the pet profile on top of it (step 1 of 3).
+     * Saving the profile opens Pair your collar (step 2, COM-4), then Pair your feeder (step 3, COM-7).
      * Back or "Skip for now" lands on Home.
      */
     private fun openHome() {

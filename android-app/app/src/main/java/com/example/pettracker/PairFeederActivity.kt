@@ -15,7 +15,8 @@ import com.google.firebase.database.ValueEventListener
 import java.util.Date
 
 /**
- * COM-7 Pair your feeder, opened from "Pair feeder" on the Feeder page.
+ * COM-7 Pair your feeder. Step 3 of 3 right after registering (after Pair your collar),
+ * or later from "Pair feeder" on the Feeder page if the owner skipped it.
  * Same steps and look as Pair your collar (COM-4.2):
  *
  *  1. Looking for the feeder: listens for feeders that checked in recently
@@ -30,6 +31,9 @@ import java.util.Date
 class PairFeederActivity : Activity() {
 
     companion object {
+        /** True right after registering: shows "Step 3 of 3" and "Skip for now". */
+        const val EXTRA_SETUP = "setup"
+
         /** If nothing is found after 45 seconds, give a hint. */
         const val HINT_AFTER_MS = 45_000L
     }
@@ -69,6 +73,8 @@ class PairFeederActivity : Activity() {
         setContentView(R.layout.activity_pair_feeder)
         BottomNav.setUpDetail(this, "Pair your feeder")
         link = FeederLink(uid)
+        val setup = intent.getBooleanExtra(EXTRA_SETUP, false)
+        findViewById<View>(R.id.textStep).visibility = if (setup) View.VISIBLE else View.GONE
 
         findViewById<Button>(R.id.buttonPairMain).setOnClickListener {
             if (busy) return@setOnClickListener
@@ -76,7 +82,7 @@ class PairFeederActivity : Activity() {
         }
         findViewById<Button>(R.id.buttonPairSecond).setOnClickListener {
             if (busy) return@setOnClickListener
-            if (foundId == null) finish()   // Cancel
+            if (foundId == null) finish()   // Skip for now / Cancel
             else notMyFeeder()
         }
 
@@ -117,7 +123,8 @@ class PairFeederActivity : Activity() {
         findViewById<View>(R.id.layoutFound).visibility = View.GONE
         findViewById<TextView>(R.id.textSearching).text = "Looking for your feeder…"
         findViewById<Button>(R.id.buttonPairMain).text = "Link feeder"
-        findViewById<Button>(R.id.buttonPairSecond).text = "Cancel"
+        val setup = intent.getBooleanExtra(EXTRA_SETUP, false)
+        findViewById<Button>(R.id.buttonPairSecond).text = if (setup) "Skip for now" else "Cancel"
         hideError()
     }
 

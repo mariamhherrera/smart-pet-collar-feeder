@@ -25,7 +25,23 @@ class FeederLink(private val uid: String) {
             })
     }
 
-    /** COM-7: every feeder seen recently, updated live while the pairing page is open. */
+    /** Finds a feeder that is on right now (seen in the last minute, not someone else's). */
+    fun findFeederThatIsOn(onDone: (String?) -> Unit) {
+        val since = System.currentTimeMillis() - 60_000L
+        db.child("feeders").orderByChild("seenAt").startAt(since.toDouble())
+            .addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(s: DataSnapshot) {
+                    val found = s.children.filter {
+                        val owner = it.child("owner").value as? String
+                        owner == null || owner == uid
+                    }.maxByOrNull { (it.child("seenAt").value as? Number)?.toLong() ?: 0L }
+                    onDone(found?.key)
+                }
+                override fun onCancelled(e: DatabaseError) { onDone(null) }
+            })
+    }
+
+    /** COM-7: every feeder seen recently, for the sign-up pairing page (updated live). */
     fun listenForFeeders(onValue: (List<FeederPairing.SeenFeeder>) -> Unit,
                          onError: (String) -> Unit): Pair<Query, ValueEventListener> {
         val since = System.currentTimeMillis() - FeederPairing.FOUND_WITHIN_MS

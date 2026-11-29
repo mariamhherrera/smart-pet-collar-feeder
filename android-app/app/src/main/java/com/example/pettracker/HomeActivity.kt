@@ -94,7 +94,14 @@ class HomeActivity : Activity() {
         // Settings, and "Search for collar" (Bluetooth backup) is on the Collar page.
         BottomNav.setUp(this, BottomNav.HOME)
 
-        // Shortcut from the Next meal card to the feeding schedule
+        // Shortcut from the Next meal card to the feeding schedule.
+        // Always works, even with the feeder offline: the schedule is saved online and the
+        // feeder picks it up when it is back (the button only looks different, see showFeederOnline)
+        findViewById<Button>(R.id.buttonSchedule).setOnClickListener {
+            startActivity(Intent(this, ScheduleActivity::class.java))
+        }
+
+        // Last meal card: open the feeding history
         findViewById<Button>(R.id.buttonSeeHistory).setOnClickListener {
             startActivity(Intent(this, FeedingHistoryActivity::class.java))
         }
@@ -278,10 +285,13 @@ class HomeActivity : Activity() {
         val textNextPortion = findViewById<TextView>(R.id.textNextPortion)
 
         if (!schedule.hasSchedule()) {
+            // First time (no schedule yet): nothing to edit, so the button says "Set schedule"
             textNextMeal.text = "Not set"
-            textNextPortion.text = "Set a schedule"
+            textNextPortion.text = "No meal time yet"
+            findViewById<Button>(R.id.buttonSchedule).text = "Set schedule"
             return
         }
+        findViewById<Button>(R.id.buttonSchedule).text = "Edit schedule"
 
         // Write the time the way the phone does (6:00 PM or 18:00)
         val time = Calendar.getInstance()
@@ -318,6 +328,20 @@ class HomeActivity : Activity() {
                 else -> 0xFFDC2626.toInt()
             }
         )
+
+        // Next meal card: darker with "Feeder not connected" while the feeder is offline.
+        // Edit schedule still works (the schedule is saved online for when the feeder is back).
+        // No status yet = still loading, so the card keeps its normal look.
+        val offline = status != null && !connected
+        findViewById<android.view.View>(R.id.cardNextMeal).backgroundTintList =
+            if (offline) android.content.res.ColorStateList.valueOf(0xFFE2E8F0.toInt()) else null
+        findViewById<TextView>(R.id.textNextMealOffline).visibility =
+            if (offline) android.view.View.VISIBLE else android.view.View.GONE
+        // First time and offline: just "Not set" in bold and the red line (no "No meal time yet")
+        val noSchedule = !ScheduleStorage(this).hasSchedule()
+        findViewById<TextView>(R.id.textNextPortion).visibility =
+            if (offline && noSchedule) android.view.View.GONE else android.view.View.VISIBLE
+        findViewById<TextView>(R.id.textNextMeal).alpha = if (offline && !noSchedule) 0.6f else 1f
     }
 
     private fun showCollarOnline() {

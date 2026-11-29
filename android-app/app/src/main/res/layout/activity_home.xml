@@ -274,8 +274,9 @@
                         android:layout_marginTop="12dp" />
                 </LinearLayout>
 
-                <!-- Next meal, from the saved schedule -->
+                <!-- Next meal, from the saved schedule (darker with "Feeder not connected" when offline) -->
                 <LinearLayout
+                    android:id="@+id/cardNextMeal"
                     style="@style/Pt.Card"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
@@ -318,6 +319,17 @@
                         android:layout_height="wrap_content"
                         android:text="Set a schedule"
                         style="@style/Pt.Body" />
+
+                    <TextView
+                        android:id="@+id/textNextMealOffline"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Feeder not connected"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textColor="#DC2626"
+                        android:layout_marginTop="6dp"
+                        android:visibility="gone" />
 
                     <View
                         android:layout_width="match_parent"

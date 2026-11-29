@@ -1,5 +1,6 @@
 package com.example.pettracker
 
+import android.content.Context
 import android.app.Activity
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -20,6 +21,12 @@ import java.util.Date
  * newest first and grouped by day. Failed meals are marked in red.
  */
 class FeedingHistoryActivity : Activity() {
+
+    // Dark mode: use Light / Dark from Settings > Appearance (or follow the phone)
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        Appearance.apply(this, newBase)
+    }
 
     private val auth = FirebaseAuth.getInstance()
     private var cloud: PetCloudRepository? = null
@@ -120,8 +127,8 @@ class FeedingHistoryActivity : Activity() {
         }
 
         val (textColor, background) = when (meal.state) {
-            FeedingHistory.State.GIVEN -> 0xFF15803D.toInt() to 0xFFDCFCE7.toInt()
-            FeedingHistory.State.WAITING -> 0xFFB45309.toInt() to 0xFFFEF3C7.toInt()
+            FeedingHistory.State.GIVEN -> getColor(R.color.good) to getColor(R.color.good_light)
+            FeedingHistory.State.WAITING -> getColor(R.color.warn) to getColor(R.color.warn_light)
             FeedingHistory.State.NO_REPLY -> getColor(R.color.accent_dark) to getColor(R.color.accent_light)
             FeedingHistory.State.FAILED -> getColor(R.color.heart) to getColor(R.color.heart_light)
         }

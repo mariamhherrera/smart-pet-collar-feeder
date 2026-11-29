@@ -3,5 +3,5 @@
      CollarActivity gives it the activity's light colour. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
-    <solid android:color="@color/white" />
+    <solid android:color="@color/surface" />
 </shape>

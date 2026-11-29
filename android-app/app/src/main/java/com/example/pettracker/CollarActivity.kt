@@ -1,5 +1,6 @@
 package com.example.pettracker
 
+import android.content.Context
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
@@ -37,6 +38,12 @@ import java.util.Date
  * set in Settings.
  */
 class CollarActivity : Activity(), BluetoothSppClient.Listener {
+
+    // Dark mode: use Light / Dark from Settings > Appearance (or follow the phone)
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        Appearance.apply(this, newBase)
+    }
 
     private val auth = FirebaseAuth.getInstance()
     private var cloud: PetCloudRepository? = null
@@ -344,7 +351,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
                     spot.latitude!!, spot.longitude!!)
                 val inside = meters <= settings.safeRadius
                 status.text = if (inside) "At home" else "Outside the safe zone"
-                status.setTextColor(if (inside) 0xFF15803D.toInt() else 0xFFDC2626.toInt())
+                status.setTextColor(if (inside) getColor(R.color.good) else getColor(R.color.bad))
                 detail.text = "$seen · ${SafeZone.formatDistance(meters)} from home"
             }
             else -> {
@@ -366,7 +373,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
         textStatus.text = if (online) "Online · $collarId" else "Offline since " +
             android.text.format.DateFormat.getTimeFormat(this).format(Date(lastReadingTime)) +
             " · last activity shown"
-        textStatus.setTextColor(if (online) 0xFF15803D.toInt() else 0xFFDC2626.toInt())
+        textStatus.setTextColor(if (online) getColor(R.color.good) else getColor(R.color.bad))
     }
 
     // ---------- Bluetooth backup ----------

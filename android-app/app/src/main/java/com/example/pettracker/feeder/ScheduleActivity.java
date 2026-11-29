@@ -1,5 +1,6 @@
 package com.example.pettracker.feeder;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.ProgressBar;
@@ -18,6 +19,7 @@ import com.example.pettracker.FoodLevel;
 import com.example.pettracker.FoodLevelStorage;
 import com.example.pettracker.MealLimit;
 import com.example.pettracker.SettingsStorage;
+import com.example.pettracker.Appearance;
 import com.example.pettracker.R;
 import com.example.pettracker.PetCloudRepository;
 import com.google.firebase.auth.FirebaseAuth;
@@ -33,6 +35,13 @@ import android.view.View;
 /**FD-1.1: Screen where the owner picks the feeding time and portion.
  */
 public class ScheduleActivity extends Activity {
+
+    // Dark mode: use Light / Dark from Settings > Appearance (or follow the phone)
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(newBase);
+        Appearance.apply(this, newBase);
+    }
 
     private TimePicker timePicker;
     private RadioGroup portionGroup;
@@ -245,11 +254,11 @@ public class ScheduleActivity extends Activity {
         int lowPercent = new SettingsStorage(this).getLowFoodPercent();
         boolean low = FoodLevel.isLow(percent, lowPercent);
         text.setText(percent + "%");
-        text.setTextColor(low ? 0xFFDC2626 : getColor(R.color.text_primary));
+        text.setTextColor(low ? getColor(R.color.bad) : getColor(R.color.text_primary));
         bar.setProgress(percent);
         String time = android.text.format.DateFormat.getTimeFormat(this).format(new Date(saved.getCheckedAt()));
         note.setText(low ? "Low, refill the feeder · checked " + time : "Checked " + time);
-        note.setTextColor(low ? 0xFFDC2626 : getColor(R.color.text_secondary));
+        note.setTextColor(low ? getColor(R.color.bad) : getColor(R.color.text_secondary));
     }
     /** Online over Wi-Fi (status written in the last 90 s) or connected by Bluetooth. */
     private boolean feederOnline() {
@@ -449,7 +458,7 @@ public class ScheduleActivity extends Activity {
     private void showFeederStatus(boolean connected) {
         // Commands go through Firebase; Bluetooth is only the backup
         feederStatusText.setText(connected ? "Bluetooth backup connected" : "Using Firebase (Bluetooth backup off)");
-        feederStatusText.setTextColor(connected ? 0xFF15803D : 0xFF475569);
+        feederStatusText.setTextColor(connected ? getColor(R.color.good) : getColor(R.color.text_secondary));
     }
 
     /**FD-1.2: If a schedule was saved before, show it on the screen.

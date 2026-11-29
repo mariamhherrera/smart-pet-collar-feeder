@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark mode colours. Android uses these instead of values/colors.xml when the app is dark
+     (Settings > Appearance > Dark, or "Same as phone" with the phone in dark mode). -->
+<resources>
+    <color name="primary">#2DD4BF</color>          <!-- brighter teal so it shows on dark -->
+    <color name="primary_dark">#5EEAD4</color>     <!-- used for teal text -->
+    <color name="primary_light">#123F3A</color>    <!-- behind teal icons -->
+    <color name="background">#101615</color>      <!-- dark green-black, not pure black -->
+    <color name="text_primary">#F1F5F4</color>
+    <color name="text_secondary">#A9B6B3</color>
+    <color name="text_muted">#7C8B88</color>
+    <color name="hero">#12332D</color>
+    <color name="card_border">#273330</color>
+    <color name="tile">#222D2B</color>
+
+    <color name="accent">#FB923C</color>
+    <color name="accent_dark">#FDBA74</color>
+    <color name="accent_light">#3A2414</color>
+
+    <color name="heart">#F87171</color>
+    <color name="heart_light">#3B1416</color>
+    <color name="resting">#38BDF8</color>
+    <color name="resting_light">#0C2A3A</color>
+
+    <color name="sleep_night">#2DD4BF</color>
+    <color name="sleep_naps">#99F6E4</color>
+    <color name="sleep_tile">#1F2C29</color>
+    <color name="sleep_tile_border">#2C3D39</color>
+    <color name="sleep_tile_icon">#24403A</color>
+    <color name="sleep_bar_empty">#2C3836</color>
+
+    <color name="surface">#1A2321</color>
+    <color name="line">#2C3836</color>
+    <color name="on_primary">#062B27</color>       <!-- dark text on the bright teal / orange buttons -->
+    <color name="status_bar">#0B1110</color>
+    <color name="alert_line">#5A2326</color>
+    <color name="text_on_scene">#CBD5E1</color>
+    <color name="scene_border_home">#3B4566</color>
+    <color name="scene_border_nature">#2B3A63</color>
+    <color name="scene_border_meal">#4A3B24</color>
+    <color name="scene_border_plain">#273330</color>
+    <color name="good">#4ADE80</color>
+    <color name="good_light">#14321F</color>
+    <color name="bad">#F87171</color>
+    <color name="rose">#FB7185</color>
+    <color name="warn">#FBBF24</color>
+    <color name="warn_light">#3A2E10</color>
+</resources>

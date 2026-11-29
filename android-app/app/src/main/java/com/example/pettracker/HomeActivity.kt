@@ -1,5 +1,6 @@
 package com.example.pettracker
 
+import android.content.Context
 import android.app.Activity
 import android.bluetooth.BluetoothManager
 import android.content.Intent
@@ -28,6 +29,14 @@ import java.util.Date
 import java.util.concurrent.Executors
 
 class HomeActivity : Activity() {
+
+    private var shownAppearance: String? = null   // the look Home was drawn with
+
+    // Dark mode: use Light / Dark from Settings > Appearance (or follow the phone)
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        Appearance.apply(this, newBase)
+    }
 
     private lateinit var auth: FirebaseAuth
     private lateinit var database: DatabaseHelper
@@ -81,6 +90,7 @@ class HomeActivity : Activity() {
         }
 
         setContentView(R.layout.activity_home)
+        shownAppearance = SettingsStorage(this).appearance
         PetNotifications.askPermission(this) // COM-6.1: Android 13+ asks once for notifications
 
         // Location and Next meal boxes: cut the scene drawings to the round corners
@@ -114,6 +124,12 @@ class HomeActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+
+        // Dark mode changed in Settings while Home was open underneath: redraw Home in the new look
+        if (shownAppearance != null && shownAppearance != SettingsStorage(this).appearance) {
+            recreate()
+            return
+        }
 
         if (!::auth.isInitialized) return
 
@@ -250,7 +266,7 @@ class HomeActivity : Activity() {
 
     private fun showFeederStatus(message: String, good: Boolean) {
         textFeeder.text = message
-        textFeeder.setTextColor(if (good) 0xFF15803D.toInt() else 0xFFDC2626.toInt())
+        textFeeder.setTextColor(if (good) getColor(R.color.good) else getColor(R.color.bad))
     }
 
     private companion object {
@@ -311,7 +327,7 @@ class HomeActivity : Activity() {
         // UI-8.3: a warning once the limit is reached (the feeder skips scheduled meals too)
         val reached = !MealLimit.canFeed(mealsToday, limit)
         textMealsToday.text = if (reached) "Limit reached ($mealsToday of $limit)" else "$mealsToday of $limit meals today"
-        textMealsToday.setTextColor(if (reached) 0xFFDC2626.toInt() else getColor(R.color.text_secondary))
+        textMealsToday.setTextColor(if (reached) getColor(R.color.bad) else getColor(R.color.text_secondary))
     }
 
     /** Collar tile: online if a reading came in the last 30 seconds. */
@@ -328,8 +344,8 @@ class HomeActivity : Activity() {
         text.setTextColor(
             when {
                 status == null -> getColor(R.color.text_secondary)
-                connected -> 0xFF15803D.toInt()
-                else -> 0xFFDC2626.toInt()
+                connected -> getColor(R.color.good)
+                else -> getColor(R.color.bad)
             }
         )
     }
@@ -350,7 +366,7 @@ class HomeActivity : Activity() {
         // COM-5.2: battery % under the status, same number as the Collar page
         val battery = lastBattery?.let { "\nBattery $it%" } ?: ""
         textConnection.text = status + battery
-        textConnection.setTextColor(if (online) 0xFF15803D.toInt() else 0xFFDC2626.toInt())
+        textConnection.setTextColor(if (online) getColor(R.color.good) else getColor(R.color.bad))
     }
 
     /** 1, 2, 3 -> Small, Medium, Large */
@@ -484,8 +500,8 @@ class HomeActivity : Activity() {
         val place = findViewById<TextView>(R.id.textHomeLocation)
 
         val color = when (look) {
-            LOOK_HOME -> 0xFF15803D.toInt()   // green
-            LOOK_AWAY -> 0xFFBE123C.toInt()   // rose
+            LOOK_HOME -> getColor(R.color.good)
+            LOOK_AWAY -> getColor(R.color.rose)
             else -> getColor(R.color.text_primary)
         }
         place.text = words
@@ -527,7 +543,7 @@ class HomeActivity : Activity() {
         val limit = SettingsStorage(this).mealLimit
         if (!MealLimit.canFeed(mealsToday, limit)) {
             textFeeder.text = "Daily limit reached ($mealsToday of $limit meals). You can change it in Settings."
-            textFeeder.setTextColor(0xFFDC2626.toInt())
+            textFeeder.setTextColor(getColor(R.color.bad))
             return
         }
         textFeeder.setTextColor(getColor(R.color.text_secondary))

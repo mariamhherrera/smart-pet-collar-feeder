@@ -94,7 +94,7 @@
             android:textAllCaps="false"
             android:textSize="16sp"
             android:textStyle="bold"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/on_primary"
             android:background="@drawable/bg_primary_button"/>
 
         <!-- Second button: white with teal outline -->

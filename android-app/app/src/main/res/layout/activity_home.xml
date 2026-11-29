@@ -270,7 +270,7 @@
                                 android:layout_height="wrap_content"
                                 android:text="Location"
                                 style="@style/Pt.Label"
-                                android:textColor="#334155"
+                                android:textColor="@color/text_on_scene"
                                 android:layout_marginStart="8dp" />
                         </LinearLayout>
 
@@ -319,7 +319,7 @@
                             android:layout_height="wrap_content"
                             android:text="See the Collar page"
                             android:textSize="12sp"
-                            android:textColor="#334155"
+                            android:textColor="@color/text_on_scene"
                             android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:maxLines="1"
                             android:ellipsize="end" />
@@ -373,7 +373,7 @@
                                 android:layout_weight="1"
                                 android:text="Next meal"
                                 style="@style/Pt.Label"
-                                android:textColor="#334155"
+                                android:textColor="@color/text_on_scene"
                                 android:layout_marginStart="8dp" />
 
                             <!-- Pencil: opens the meal schedule. 40dp to tap, 28dp white circle -->
@@ -409,7 +409,7 @@
                             android:layout_height="wrap_content"
                             android:text="Set a schedule"
                             android:textSize="12sp"
-                            android:textColor="#334155"
+                            android:textColor="@color/text_on_scene"
                             android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:maxLines="1"
                             android:ellipsize="end" />
@@ -479,7 +479,7 @@
                     android:layout_height="52dp"
                     android:text="Feed now"
                     android:textSize="16sp"
-                    android:textColor="#FFFFFF"
+                    android:textColor="@color/on_primary"
                     android:background="@drawable/bg_accent_button"
                     android:stateListAnimator="@null"
                     android:layout_marginTop="14dp" />

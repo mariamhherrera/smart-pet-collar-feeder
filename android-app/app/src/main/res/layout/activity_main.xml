@@ -77,7 +77,7 @@
             android:background="@drawable/bg_primary_button"
             android:text="Login"
             android:textAllCaps="false"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/on_primary"
             android:textSize="17sp"
             android:textStyle="bold" />
 

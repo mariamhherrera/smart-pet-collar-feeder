@@ -2,6 +2,6 @@
 <!-- Rounded white box behind a scene (also used to clip the scene to round corners). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#FFFFFF" />
+    <solid android:color="@color/surface" />
     <corners android:radius="18dp" />
 </shape>

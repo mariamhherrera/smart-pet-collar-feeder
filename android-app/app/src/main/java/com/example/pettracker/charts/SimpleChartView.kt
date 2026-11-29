@@ -7,6 +7,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
+import com.example.pettracker.R
 
 /**
  * UI-6.2: A small bar or line graph, drawn by hand so the app needs no extra library.
@@ -33,11 +34,11 @@ class SimpleChartView @JvmOverloads constructor(
         strokeCap = Paint.Cap.ROUND
     }
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFE2E8F0.toInt()
+        color = context.getColor(R.color.line)
         strokeWidth = 1f * density
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF475569.toInt()
+        color = context.getColor(R.color.text_secondary)
         textSize = 11f * resources.displayMetrics.scaledDensity
     }
 

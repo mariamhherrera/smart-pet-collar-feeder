@@ -30,6 +30,11 @@ class SettingsStorage(context: Context) {
         get() = prefs.getBoolean(KEY_SAFE_ZONE_ALERTS, true)
         set(value) = prefs.edit().putBoolean(KEY_SAFE_ZONE_ALERTS, value).apply()
 
+    /** Dark mode: Appearance.SYSTEM (same as phone, the default), Appearance.LIGHT or Appearance.DARK. */
+    var appearance: String
+        get() = prefs.getString(KEY_APPEARANCE, Appearance.SYSTEM) ?: Appearance.SYSTEM
+        set(value) = prefs.edit().putString(KEY_APPEARANCE, value).apply()
+
     /** COL-6: size of the safe zone around home, in metres. */
     var safeRadius: Int
         get() = prefs.getInt(KEY_SAFE_RADIUS, DEFAULT_SAFE_RADIUS)
@@ -70,5 +75,6 @@ class SettingsStorage(context: Context) {
         private const val KEY_SAFE_RADIUS = "safe_radius"
         private const val KEY_HOME_LAT = "home_lat"
         private const val KEY_HOME_LON = "home_lon"
+        private const val KEY_APPEARANCE = "appearance"
     }
 }

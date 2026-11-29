@@ -7,9 +7,31 @@
         ".read": "auth != null && auth.uid === $ownerUid",
         ".write": "auth != null && auth.uid === $ownerUid",
         "feeder": {
+          ".read": "auth != null && root.child('feeders').child(data.parent().child('feederId').val()).child('device').val() === auth.uid",
+          ".write": "auth != null && root.child('feeders').child(data.parent().child('feederId').val()).child('device').val() === auth.uid",
           "feedings": {
             ".indexOn": ["time"]
           }
+        },
+        "settings": {
+          "mealLimit": {
+            ".read": "auth != null && root.child('feeders').child(data.parent().parent().child('feederId').val()).child('device').val() === auth.uid"
+          }
+        }
+      }
+    },
+    "feeders": {
+      ".read": "auth != null",
+      ".indexOn": ["seenAt"],
+      "$feederId": {
+        "device": {
+          ".write": "auth != null"
+        },
+        "seenAt": {
+          ".write": "auth != null"
+        },
+        "owner": {
+          ".write": "auth != null && (!data.exists() || data.val() === auth.uid) && (!newData.exists() || newData.val() === auth.uid)"
         }
       }
     },
@@ -22,6 +44,10 @@
         },
         "seenAt": {
           ".write": "auth != null"
+        },
+        "find": {
+          ".write": "auth != null && data.parent().child('owner').val() === auth.uid",
+          ".validate": "newData.hasChildren(['state', 'at']) && (newData.child('state').val() === 'on' || newData.child('state').val() === 'off')"
         },
         "owner": {
           ".write": "auth != null && (!data.exists() || data.val() === auth.uid) && (!newData.exists() || newData.val() === auth.uid)"

@@ -119,7 +119,7 @@ class PairCollarActivity : Activity() {
         findViewById<View>(R.id.layoutSearch).visibility = View.VISIBLE
         findViewById<View>(R.id.layoutFound).visibility = View.GONE
         findViewById<TextView>(R.id.textSearching).text = "Looking for your collar…"
-        findViewById<Button>(R.id.buttonPairMain).text = "Link collar"
+        findViewById<Button>(R.id.buttonPairMain).text = "Pair collar"
         val setup = intent.getBooleanExtra(EXTRA_SETUP, false)
         findViewById<Button>(R.id.buttonPairSecond).text = if (setup) "Skip for now" else "Cancel"
         hideError()
@@ -170,7 +170,7 @@ class PairCollarActivity : Activity() {
         findViewById<TextView>(R.id.textFoundId).text = id
         findViewById<TextView>(R.id.textFoundQuestion).text = "Link this collar to $petName?"
         findViewById<TextView>(R.id.textFoundNote).text = "Readings from other collars will not show for $petName."
-        findViewById<Button>(R.id.buttonPairMain).text = "Link to $petName"
+        findViewById<Button>(R.id.buttonPairMain).text = "Pair with $petName"
         findViewById<Button>(R.id.buttonPairSecond).text = "Not my collar"
         hideError()
         showFoundDetails(null)

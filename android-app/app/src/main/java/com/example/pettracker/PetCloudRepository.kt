@@ -71,6 +71,28 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
             .addOnFailureListener { e -> onError(e.message ?: "Could not load sleep data") }
     }
 
+    private var dayRef: DatabaseReference? = null
+
+    /**
+     * COL-10.3: listens to one day's entry, collarDays/<collarId>/<day>, so the Sleep card
+     * updates by itself every minute. Gives null when there is no collar or no data yet.
+     */
+    fun listenToCollarDay(day: String, onValue: (Map<*, *>?) -> Unit): ValueEventListener? {
+        val id = collarId ?: run { onValue(null); return null }
+        val ref = root.child("collarDays").child(id).child(day)
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) { onValue(snapshot.value as? Map<*, *>) }
+            override fun onCancelled(error: DatabaseError) { }
+        }
+        ref.addValueEventListener(listener)
+        dayRef = ref
+        return listener
+    }
+
+    fun removeDayListener(listener: ValueEventListener) {
+        dayRef?.removeEventListener(listener)
+    }
+
     /**
      * COL-12.2: Find my pet (on = true) or Stop (on = false).
      * Writes collars/<collarId>/find = { on, at }. The collar reads it every 5 s

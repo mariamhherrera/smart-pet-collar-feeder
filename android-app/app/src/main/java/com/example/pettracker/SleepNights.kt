@@ -57,6 +57,16 @@ object SleepNights {
     /** Number of separate naps that day (0 if none). */
     fun napCount(day: Map<*, *>?): Long = (day?.get("napCount") as? Number)?.toLong() ?: 0L
 
+    /** True while the pet is napping right now (the collar sends it every minute). */
+    fun napping(day: Map<*, *>?): Boolean = day?.get("napping") == true
+
+    /** When the last nap of the day ended (seconds since 1970), or null if none yet. */
+    fun napEndedAt(day: Map<*, *>?): Long? =
+        (day?.get("napEndedAt") as? Number)?.toLong()?.takeIf { it > 0 }
+
+    /** "1 nap", "2 naps" */
+    fun napCountText(count: Long): String = if (count == 1L) "1 nap" else "$count naps"
+
     /** Short text for the Night and Naps tiles: "8h 12m" or "45m" */
     fun shortText(minutes: Long): String =
         if (minutes < 60) "${minutes}m" else "${minutes / 60}h ${minutes % 60}m"

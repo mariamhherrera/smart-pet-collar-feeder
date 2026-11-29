@@ -154,6 +154,7 @@ SleepCounter sleepNight; // 10 PM → 7 AM
 SleepCounter sleepDay;   // 7 AM → 10 PM (naps)
 String nightDate;        // morning the night belongs to
 String dayDate;          // calendar day of the naps (today)
+uint32_t napEndedAt = 0; // when the last nap of today ended (seconds since 1970), 0 = none yet
 
 SleepTotals pendingSleep[MAX_PENDING_DAYS];
 int pendingSleepCount = 0;
@@ -522,6 +523,7 @@ void saveToMemory() {
   memory.putBytes("sleep", &sleepNight, sizeof(sleepNight));
   memory.putString("dayDate", dayDate);
   memory.putBytes("naps", &sleepDay, sizeof(sleepDay));
+  memory.putUInt("napEnded", napEndedAt);
   memory.putInt("sleepCount", pendingSleepCount);
   memory.putBytes("sleepPending", pendingSleep, sizeof(pendingSleep));
 }
@@ -547,6 +549,7 @@ void loadFromMemory() {
   memory.getBytes("sleep", &sleepNight, sizeof(sleepNight));
   dayDate = memory.getString("dayDate", "");
   memory.getBytes("naps", &sleepDay, sizeof(sleepDay));
+  napEndedAt = memory.getUInt("napEnded", 0);
 
   pendingSleepCount = memory.getInt("sleepCount", 0);
 
@@ -791,6 +794,7 @@ void checkSleepMinute() {
       if (!dayDate.isEmpty()) finishDay();    // an old day was never closed
       dayDate = today;
       sleepDay.reset();
+      napEndedAt = 0;
       Serial.printf("Day started (naps counted for %s)\n", dayDate.c_str());
     }
 
@@ -798,8 +802,15 @@ void checkSleepMinute() {
     sleepDay.addMinute(resting);
 
     if (wasAsleep && !sleepDay.asleep) {
+      // The nap ended when the moving started: 3 minutes ago (WAKE_UP_MINUTES)
+      napEndedAt = (uint32_t)now - WAKE_UP_MINUTES * 60;
+
+      time_t ended = napEndedAt;
+      struct tm end;
+      localtime_r(&ended, &end);
+
       Serial.printf("Nap ended at %02d:%02d (%d min of naps today)\n",
-        local.tm_hour, local.tm_min, sleepDay.sleepMinutes);
+        end.tm_hour, end.tm_min, sleepDay.sleepMinutes);
     }
   }
 }
@@ -1208,6 +1219,8 @@ String dayJson(const uint32_t seconds[3], const SleepCounter *naps) {
   if (naps != nullptr) {          // COL-10: today's naps so far
     row["napMinutes"] = naps->sleepMinutes;
     row["napCount"] = napCountOf(*naps);
+    row["napping"] = naps->asleep;           // napping right now?
+    row["napEndedAt"] = napEndedAt;          // end of the last nap (seconds), 0 = none yet
   }
 
   row["updatedAt"][".sv"] = "timestamp";

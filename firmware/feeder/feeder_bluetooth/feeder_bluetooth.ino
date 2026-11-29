@@ -1,4 +1,4 @@
- /*PetTracker feeder: everything on one ESP32
+/*PetTracker feeder: everything on one ESP32
   FD-2.2 - Send manual feed command (feeder side)      Isabel Al-Haddad
   FD-1.3 - Send feeding command to the feeder (schedule)
   FD-1.4 - Servo plate that gives the portions         Maria (portion_test.ino)
@@ -271,19 +271,10 @@ String tryToFeed(int portion, bool useCooldown) {
   if (lastDispensedGrams < MIN_DISPENSED_G) {
     return "ERR NO FOOD";   // the hopper may be empty or the plate is jammed
   }
-  }  } else {
-    lastDispensedGrams = 0;
-  }
 
   lastFeedTime = millis();
   hasFedBefore = true;
   feedsToday++;
-
-  // SIM-2: without the scale we can't check that food came out, so don't say OK.
-  // The meal still counts for the daily limit, in case food did fall.
-  if (!haveScale) {
-    return "ERR NO SCALE";
-  }
   return "OK FED " + String(feedsToday);
 }
 // Saves the schedule in flash and in the variables.

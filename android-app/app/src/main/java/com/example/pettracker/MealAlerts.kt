@@ -107,7 +107,9 @@ object MealAlerts {
         }
         if (answered) return null
         return Alert(id, "Meal not given",
-            "The scheduled meal got no answer from the feeder. It may be off or unplugged. Check the feeder, then try Feed Now.")
+            // SIM-2: the meal may still have been given if only the Wi-Fi was down,
+            // so the owner checks the bowl instead of feeding again right away.
+            "The scheduled meal got no answer from the feeder. It may be off or offline. Check the bowl before feeding again.")
     }
 
     /** Keeps the remembered ids from growing forever: only the newest [max] are kept. */

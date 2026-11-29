@@ -324,7 +324,7 @@
             android:id="@+id/buttonPairMain"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:text="Link collar"
+            android:text="Pair collar"
             android:textSize="16sp"
             android:stateListAnimator="@null" />
 

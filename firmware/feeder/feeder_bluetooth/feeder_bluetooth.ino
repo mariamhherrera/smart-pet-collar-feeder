@@ -93,8 +93,8 @@ unsigned long lastClockCheck = 0; // millis() of the last check, to check once p
 
 // ---------- Servo plate (FD-1.4, from Maria's portion_test.ino) ----------
 const int SERVO_PIN = 13;
-const int CLOSED_ANGLE = 120;     // hole covered
-const int OPEN_ANGLE = 175;       // hole open
+const int CLOSED_ANGLE = 107;     // hole covered
+const int OPEN_ANGLE = 52;       // hole open
 const int STEP_DELAY_MS = 4;      // swing speed (bigger = slower)
 
 // How long the hole stays open for each portion. Tune these with the portion test.

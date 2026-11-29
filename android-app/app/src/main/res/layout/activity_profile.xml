@@ -242,7 +242,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="44dp"
                             android:gravity="end|center_vertical"
-                            android:text="Unlink"
+                            android:text="Unpair"
                             android:textColor="@color/heart"
                             android:textSize="14sp"
                             android:fontFamily="@font/plus_jakarta_sans_bold"

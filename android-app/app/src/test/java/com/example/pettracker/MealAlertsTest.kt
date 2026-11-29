@@ -66,6 +66,63 @@ class MealAlertsTest {
         assertNull(FeedingHistory.failReason(null))
     }
 
+    // ---------- SIM-2 fix: scheduled meal with no answer ----------
+
+    private val due = now - 20 * min          // the meal was due 20 minutes ago
+    private val savedBefore = due - 24 * 60 * min
+
+    private fun scheduled(status: String, time: Long = due) =
+        mapOf<String, Any?>("time" to time, "status" to status, "source" to "scheduled", "portion" to 2L)
+
+    @Test
+    fun feederOffAtMealTimeGetsOneAlert() {
+        val alert = MealAlerts.missedScheduleAlert(due, savedBefore, emptyList(), emptySet(), now)
+        assertEquals("noreply_$due", alert!!.id)
+        assertTrue(alert.text.contains("no answer from the feeder"))
+        assertNull(MealAlerts.missedScheduleAlert(due, savedBefore, emptyList(), setOf(alert.id), now))
+    }
+
+    @Test
+    fun plannedRowStillWaitingGetsAnAlert() {
+        val rows = listOf("p" to scheduled("scheduled"))
+        assertTrue(MealAlerts.missedScheduleAlert(due, savedBefore, rows, emptySet(), now) != null)
+    }
+
+    @Test
+    fun feederAnswerMeansNoNoReplyAlert() {
+        assertNull(MealAlerts.missedScheduleAlert(due, savedBefore, listOf("m" to scheduled("fed")), emptySet(), now))
+        // A failed meal already gets its own alert from newAlerts, so no second one
+        assertNull(MealAlerts.missedScheduleAlert(due, savedBefore, listOf("m" to scheduled("failed")), emptySet(), now))
+    }
+
+    @Test
+    fun yesterdaysAnswerDoesNotCountForToday() {
+        val rows = listOf("m" to scheduled("fed", time = due - 24 * 60 * min))
+        assertTrue(MealAlerts.missedScheduleAlert(due, savedBefore, rows, emptySet(), now) != null)
+    }
+
+    @Test
+    fun noAlertBeforeTheWaitOrLongAfter() {
+        assertNull(MealAlerts.missedScheduleAlert(due, savedBefore, emptyList(), emptySet(), due + 5 * min))
+        val late = due + MealAlerts.NO_REPLY_MS + MealAlerts.RECENT_MS + min
+        assertNull(MealAlerts.missedScheduleAlert(due, savedBefore, emptyList(), emptySet(), late))
+    }
+
+    @Test
+    fun scheduleSavedAfterMealTimeStartsTomorrow() {
+        assertNull(MealAlerts.missedScheduleAlert(due, due + min, emptyList(), emptySet(), now))
+    }
+
+    @Test
+    fun mealTimeIsTodayInThePhoneTimeZone() {
+        val zone = java.util.TimeZone.getTimeZone("America/Toronto")
+        val t = MealAlerts.todaysMealTime(8, 0, now, zone)
+        val cal = java.util.Calendar.getInstance(zone).apply { timeInMillis = t }
+        assertEquals(8, cal.get(java.util.Calendar.HOUR_OF_DAY))
+        assertEquals(0, cal.get(java.util.Calendar.MINUTE))
+        assertTrue(kotlin.math.abs(t - now) < 24 * 60 * min)
+    }
+
     @Test
     fun rememberedIdsStaySmall() {
         val ids = (1..80).map { "m$it" }

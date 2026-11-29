@@ -122,7 +122,7 @@ class SimpleChartView @JvmOverloads constructor(
             var step = 0.01f
             while (true) {
                 for (m in floatArrayOf(1f, 2f, 5f)) {
-                    if (step * m >= value) return step * m
+                    if (step * m * 1.0001f >= value) return step * m   // 1.0001: decimals make 100 look like 99.99999
                 }
                 step *= 10f
             }

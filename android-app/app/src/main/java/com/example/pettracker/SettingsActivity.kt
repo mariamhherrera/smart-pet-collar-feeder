@@ -1,5 +1,6 @@
 package com.example.pettracker
 
+import android.content.Context
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -19,6 +20,12 @@ import com.google.firebase.auth.FirebaseAuth
  */
 class SettingsActivity : Activity() {
 
+    // Dark mode: use Light / Dark from Settings > Appearance (or follow the phone)
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        Appearance.apply(this, newBase)
+    }
+
     private val auth = FirebaseAuth.getInstance()
     private lateinit var settings: SettingsStorage
     private lateinit var textMealLimit: TextView
@@ -33,6 +40,22 @@ class SettingsActivity : Activity() {
         setContentView(R.layout.activity_settings)
         BottomNav.setUp(this, BottomNav.SETTINGS)
         settings = SettingsStorage(this)
+
+        // Dark mode: Light / Dark / Same as phone. Changes right away (the page redraws itself).
+        val appearanceGroup = findViewById<RadioGroup>(R.id.appearanceGroup)
+        appearanceGroup.check(when (settings.appearance) {
+            Appearance.LIGHT -> R.id.appearanceLight
+            Appearance.DARK -> R.id.appearanceDark
+            else -> R.id.appearanceSystem
+        })
+        appearanceGroup.setOnCheckedChangeListener { _, checkedId ->
+            settings.appearance = when (checkedId) {
+                R.id.appearanceLight -> Appearance.LIGHT
+                R.id.appearanceDark -> Appearance.DARK
+                else -> Appearance.SYSTEM
+            }
+            recreate()
+        }
 
         // Meals per day: - and + buttons, 1 to 6
         textMealLimit = findViewById(R.id.textMealLimit)

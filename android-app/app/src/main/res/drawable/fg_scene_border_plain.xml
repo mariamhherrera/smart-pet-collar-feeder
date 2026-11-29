@@ -2,6 +2,6 @@
 <!-- Thin border on top of a box with no scene. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <stroke android:width="1dp" android:color="#ECE6DC" />
+    <stroke android:width="1dp" android:color="@color/scene_border_plain" />
     <corners android:radius="18dp" />
 </shape>

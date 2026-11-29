@@ -1,5 +1,6 @@
 package com.example.pettracker
 
+import android.content.Context
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -20,6 +21,12 @@ import com.google.firebase.database.ValueEventListener
  * Right after registering it is step 1 of 2 ([EXTRA_SETUP]): saving opens Pair your collar.
  */
 class ProfileActivity : Activity() {
+
+    // Dark mode: use Light / Dark from Settings > Appearance (or follow the phone)
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        Appearance.apply(this, newBase)
+    }
 
     companion object {
         const val EXTRA_SETUP = "setup"

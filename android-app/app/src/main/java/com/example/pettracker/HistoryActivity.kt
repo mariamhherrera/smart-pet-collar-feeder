@@ -1,5 +1,6 @@
 package com.example.pettracker
 
+import android.content.Context
 import android.app.Activity
 import android.os.Bundle
 import android.widget.RadioGroup
@@ -24,6 +25,12 @@ import java.util.Date
  * The activity minutes are counted on the collar, so they are complete even when the app is closed.
  */
 class HistoryActivity : Activity() {
+
+    // Dark mode: use Light / Dark from Settings > Appearance (or follow the phone)
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        Appearance.apply(this, newBase)
+    }
 
     private val auth = FirebaseAuth.getInstance()
     private var cloud: PetCloudRepository? = null

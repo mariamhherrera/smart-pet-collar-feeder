@@ -1,5 +1,6 @@
 package com.example.pettracker
 
+import android.content.Context
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -10,6 +11,12 @@ import android.widget.Toast
 import com.google.firebase.auth.FirebaseAuth
 
 class MainActivity : Activity() {
+
+    // Dark mode: use Light / Dark from Settings > Appearance (or follow the phone)
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        Appearance.apply(this, newBase)
+    }
 
     private lateinit var auth: FirebaseAuth
 

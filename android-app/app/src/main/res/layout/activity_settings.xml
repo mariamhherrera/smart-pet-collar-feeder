@@ -289,6 +289,58 @@
                 style="@style/Pt.Body"
                 android:layout_marginTop="8dp" />
 
+            <!-- ===== Dark mode: changes right away, no need to tap Save ===== -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Appearance"
+                style="@style/Pt.Label"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="8dp"
+                android:layout_marginStart="4dp" />
+
+            <LinearLayout
+                style="@style/Pt.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <RadioGroup
+                    android:id="@+id/appearanceGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginStart="-4dp"
+                    android:layout_marginEnd="-4dp">
+
+                    <RadioButton
+                        android:id="@+id/appearanceLight"
+                        style="@style/Pt.Chip"
+                        android:textSize="13sp"
+                        android:text="Light" />
+
+                    <RadioButton
+                        android:id="@+id/appearanceDark"
+                        style="@style/Pt.Chip"
+                        android:textSize="13sp"
+                        android:text="Dark" />
+
+                    <RadioButton
+                        android:id="@+id/appearanceSystem"
+                        style="@style/Pt.Chip"
+                        android:layout_weight="1.4"
+                        android:textSize="13sp"
+                        android:text="Same as phone" />
+                </RadioGroup>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Same as phone follows your phone's dark mode."
+                    style="@style/Pt.Body"
+                    android:textSize="12sp"
+                    android:layout_marginTop="10dp" />
+            </LinearLayout>
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

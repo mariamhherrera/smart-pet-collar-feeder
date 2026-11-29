@@ -1,15 +1,18 @@
 <resources>
     <!-- PetTracker theme: same base the app already uses, plus our colors -->
-    <style name="Theme.Pettracker" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- Light base. In dark mode, values-night/themes.xml swaps it for Android's dark base -->
+    <style name="Base.Theme.Pettracker" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.Pettracker" parent="Base.Theme.Pettracker">
         <!-- Main color: radio buttons, text field lines, highlights -->
         <item name="android:colorPrimary">@color/primary</item>
-        <item name="android:colorPrimaryDark">@color/primary_dark</item>
+        <item name="android:colorPrimaryDark">@color/status_bar</item>
         <item name="android:colorAccent">@color/primary</item>
         <item name="android:colorControlActivated">@color/primary</item>
 
         <!-- Background of every screen, and the phone's top bar -->
         <item name="android:windowBackground">@drawable/bg_screen</item>
-        <item name="android:statusBarColor">@color/primary_dark</item>
+        <item name="android:statusBarColor">@color/status_bar</item>
 
         <!-- Font from our Stitch design, on every screen -->
         <item name="android:fontFamily">@font/plus_jakarta_sans</item>
@@ -21,7 +24,7 @@
     <!-- Rounded teal button with white text -->
     <style name="Widget.Pettracker.Button" parent="android:Widget.Material.Button">
         <item name="android:background">@drawable/bg_primary_button</item>
-        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textColor">@color/on_primary</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:minHeight">52dp</item>
         <item name="android:fontFamily">@font/plus_jakarta_sans_bold</item>

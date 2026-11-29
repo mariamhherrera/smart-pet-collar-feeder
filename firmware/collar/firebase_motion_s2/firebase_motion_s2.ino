@@ -75,13 +75,16 @@ struct DayTotals {
   uint32_t seconds[3];
 };
 
-// COL-10.2: one night, saved under the date of the morning it ends on
+// COL-10.2: sleep waiting to be sent, saved under one date.
+// The night before that date and/or the naps of that day.
 struct SleepTotals {
   char date[11];
+  bool hasNight;          // true = send sleepMinutes and wakeUps
+  bool hasNaps;           // true = send napMinutes and napCount
   uint16_t nightMinutes;
   uint16_t nightWakeUps;
   uint16_t napMinutes;
-  uint16_t napCount;  // separate naps (periods of sleep ≥ 10 min)
+  uint16_t napCount;      // separate naps (periods of sleep of 10 min or more)
 };
 
 MotionReading latestMotion;
@@ -140,9 +143,9 @@ int pendingCount = 0;
 
 // COL-10 / COL-14: the night in progress and the nights not sent yet
 SleepCounter sleepNight; // 10 PM → 7 AM
-SleepCounter sleepDay;   // 7 AM → 10 PM
-String nightDate;        // morning the night belongs to 
-String dayDate;        // calendar day for naps (today)
+SleepCounter sleepDay;   // 7 AM → 10 PM (naps)
+String nightDate;        // morning the night belongs to
+String dayDate;          // calendar day of the naps (today)
 
 SleepTotals pendingSleep[MAX_PENDING_DAYS];
 int pendingSleepCount = 0;
@@ -504,8 +507,10 @@ void saveToMemory() {
   // COL-10: so a restart in the middle of the night does not lose it
   memory.putString("nightDate", nightDate);
   memory.putBytes("sleep", &sleepNight, sizeof(sleepNight));
-  memory.putInt("nightCount", pendingNightCount);
-  memory.putBytes("nights", pendingNights, sizeof(pendingNights));
+  memory.putString("dayDate", dayDate);
+  memory.putBytes("naps", &sleepDay, sizeof(sleepDay));
+  memory.putInt("sleepCount", pendingSleepCount);
+  memory.putBytes("sleepPending", pendingSleep, sizeof(pendingSleep));
 }
 
 void loadFromMemory() {
@@ -527,14 +532,16 @@ void loadFromMemory() {
 
   nightDate = memory.getString("nightDate", "");
   memory.getBytes("sleep", &sleepNight, sizeof(sleepNight));
+  dayDate = memory.getString("dayDate", "");
+  memory.getBytes("naps", &sleepDay, sizeof(sleepDay));
 
-  pendingNightCount = memory.getInt("nightCount", 0);
+  pendingSleepCount = memory.getInt("sleepCount", 0);
 
-  if (pendingNightCount < 0 || pendingNightCount > MAX_PENDING_DAYS) {
-    pendingNightCount = 0;
+  if (pendingSleepCount < 0 || pendingSleepCount > MAX_PENDING_DAYS) {
+    pendingSleepCount = 0;
   }
 
-  memory.getBytes("nights", pendingNights, sizeof(pendingNights));
+  memory.getBytes("sleepPending", pendingSleep, sizeof(pendingSleep));
 
   Serial.printf(
     "Restored %s: resting %lu s, walking %lu s, running %lu s, %d unsent days\n",
@@ -631,44 +638,46 @@ void checkNewDay() {
 
 // ---------- Sleep (COL-10, COL-14) ----------
 
-void addPendingNight(const NightTotals &night) {
-  if (pendingNightCount == MAX_PENDING_DAYS) {
-    for (int i = 1; i < MAX_PENDING_DAYS; i++) {
-      pendingNights[i - 1] = pendingNights[i];
-    }
-
-    pendingNightCount--;
+void removeOldestPendingSleep() {
+  for (int i = 1; i < pendingSleepCount; i++) {
+    pendingSleep[i - 1] = pendingSleep[i];
   }
 
-  pendingNights[pendingNightCount++] = night;
+  pendingSleepCount--;
 }
 
-void removeOldestPendingNight() {
-  for (int i = 1; i < pendingNightCount; i++) {
-    pendingNights[i - 1] = pendingNights[i];
+// Finds the waiting entry for this date, or makes a new empty one
+int findOrCreatePendingSleep(const String &date) {
+  for (int i = 0; i < pendingSleepCount; i++) {
+    if (date == pendingSleep[i].date) return i;
   }
 
-  pendingNightCount--;
+  if (pendingSleepCount == MAX_PENDING_DAYS) {   // full: drop the oldest
+    removeOldestPendingSleep();
+  }
+
+  SleepTotals &s = pendingSleep[pendingSleepCount];
+  memset(&s, 0, sizeof(s));
+  strncpy(s.date, date.c_str(), 10);
+  s.date[10] = '\0';
+
+  return pendingSleepCount++;
 }
 
-// The night is over: keep its totals to send to Firebase
+// 7 AM: the night is over, keep it to send to Firebase
 void finishNight() {
-  NightTotals night;
+  int i = findOrCreatePendingSleep(nightDate);
 
-  strncpy(night.date, nightDate.c_str(), sizeof(night.date));
-  night.date[10] = '\0';
-
-  night.sleepMinutes = sleepNight.sleepMinutes;
-  night.wakeUps = sleepNight.wakeUps;
-
-  addPendingNight(night);
+  pendingSleep[i].hasNight = true;
+  pendingSleep[i].nightMinutes = sleepNight.sleepMinutes;
+  pendingSleep[i].nightWakeUps = sleepNight.wakeUps;
 
   Serial.printf(
-    "Night before %s done: %d h %02d min asleep, %d wake-ups. It will be sent to Firebase.\n",
-    night.date,
-    night.sleepMinutes / 60,
-    night.sleepMinutes % 60,
-    night.wakeUps
+    "Night before %s done: %d h %02d min asleep, %d wake-ups\n",
+    nightDate.c_str(),
+    sleepNight.sleepMinutes / 60,
+    sleepNight.sleepMinutes % 60,
+    sleepNight.wakeUps
   );
 
   sleepNight.reset();
@@ -677,44 +686,65 @@ void finishNight() {
   saveToMemory();
 }
 
-void finishNight() {
-  // merge into today's pendingSleep (or create new entry for nightDate)
-  int idx = findOrCreatePendingSleep(nightDate);
-  pendingSleep[idx].nightMinutes = sleepNight.sleepMinutes;
-  pendingSleep[idx].nightWakeUps = sleepNight.wakeUps;
-  Serial.printf("Night before %s: %d h %02d min, %d wake-ups\n",
-    nightDate.c_str(), sleepNight.sleepMinutes / 60,
-    sleepNight.sleepMinutes % 60, sleepNight.wakeUps);
-  sleepNight.reset();
-  nightDate = "";
-  saveToMemory();
+// Separate naps today: each nap that ended, plus the one going on now
+uint16_t napCountOf(const SleepCounter &day) {
+  return day.wakeUps + (day.asleep ? 1 : 0);
 }
 
+// 10 PM: the day is over, keep its naps to send to Firebase
 void finishDay() {
-  int idx = findOrCreatePendingSleep(dayDate);
-  pendingSleep[idx].napMinutes = sleepDay.sleepMinutes;
-  pendingSleep[idx].napCount   = sleepDay.wakeUps + (sleepDay.asleep ? 1 : 0);
-  Serial.printf("Naps on %s: %d h %02d min total, %d separate naps\n",
-    dayDate.c_str(), sleepDay.sleepMinutes / 60,
-    sleepDay.sleepMinutes % 60, pendingSleep[idx].napCount);
+  int i = findOrCreatePendingSleep(dayDate);
+
+  pendingSleep[i].hasNaps = true;
+  pendingSleep[i].napMinutes = sleepDay.sleepMinutes;
+  pendingSleep[i].napCount = napCountOf(sleepDay);
+
+  Serial.printf(
+    "Naps on %s: %d h %02d min, %d naps\n",
+    dayDate.c_str(),
+    sleepDay.sleepMinutes / 60,
+    sleepDay.sleepMinutes % 60,
+    pendingSleep[i].napCount
+  );
+
   sleepDay.reset();
   dayDate = "";
+
   saveToMemory();
 }
 
+// Date of the morning a night ends on (10 PM to midnight = tomorrow)
+String morningDate(const struct tm &local) {
+  if (local.tm_hour < NIGHT_START_HOUR) {
+    return dateOf(time(nullptr));          // after midnight: today
+  }
+
+  struct tm tomorrow = local;
+  tomorrow.tm_mday += 1;                   // mktime fixes the month and year
+  tomorrow.tm_hour = 12;
+  tomorrow.tm_isdst = -1;
+
+  return dateOf(mktime(&tomorrow));
+}
+
+// Called all the time from loop(): does the work once every full minute
 void checkSleepMinute() {
   lockData();
+
   uint16_t windows = minuteWindows;
   uint16_t restingWindows = minuteRestingWindows;
+
   if (windows >= WINDOWS_PER_MINUTE) {
     minuteWindows = 0;
     minuteRestingWindows = 0;
   }
+
   unlockData();
-  if (windows < WINDOWS_PER_MINUTE) return;
+
+  if (windows < WINDOWS_PER_MINUTE) return;   // the minute is not done yet
 
   time_t now = time(nullptr);
-  if (now < 1700000000) return;
+  if (now < 1700000000) return;               // clock not set yet
 
   struct tm local;
   localtime_r(&now, &local);
@@ -722,55 +752,44 @@ void checkSleepMinute() {
   bool resting = isRestingMinute(restingWindows, windows);
 
   if (isNightHour(local.tm_hour)) {
-    // We're in the night window
-    if (!dayDate.isEmpty()) finishDay();        // leaving the day
-    time_t morning = local.tm_hour >= NIGHT_START_HOUR ? now + 24L * 3600 : now;
-    String thisNight = dateOf(morning);
+    // ----- Night (10 PM to 7 AM) -----
+    if (!dayDate.isEmpty()) finishDay();      // the day just ended
+
+    String thisNight = morningDate(local);
+
     if (nightDate != thisNight) {
-      if (!nightDate.isEmpty()) finishNight();
+      if (!nightDate.isEmpty()) finishNight();   // an old night was never closed
       nightDate = thisNight;
       sleepNight.reset();
       Serial.printf("Night started (saved as %s)\n", nightDate.c_str());
     }
+
     if (sleepNight.addMinute(resting)) {
       Serial.printf("Wake-up #%d at %02d:%02d\n",
         sleepNight.wakeUps, local.tm_hour, local.tm_min);
     }
   } else {
-    // We're in the day window
-    if (!nightDate.isEmpty()) finishNight();     // leaving the night
+    // ----- Day (7 AM to 10 PM): naps -----
+    if (!nightDate.isEmpty()) finishNight();  // the night just ended
+
     String today = dateOf(now);
+
     if (dayDate != today) {
-      if (!dayDate.isEmpty()) finishDay();
+      if (!dayDate.isEmpty()) finishDay();    // an old day was never closed
       dayDate = today;
       sleepDay.reset();
-      Serial.printf("Day started (naps tracked for %s)\n", dayDate.c_str());
+      Serial.printf("Day started (naps counted for %s)\n", dayDate.c_str());
     }
+
     bool wasAsleep = sleepDay.asleep;
     sleepDay.addMinute(resting);
+
     if (wasAsleep && !sleepDay.asleep) {
-      Serial.printf("Nap ended at %02d:%02d (%d min)\n",
+      Serial.printf("Nap ended at %02d:%02d (%d min of naps today)\n",
         local.tm_hour, local.tm_min, sleepDay.sleepMinutes);
     }
   }
 }
-
-int findOrCreatePendingSleep(const String &date) {
-  for (int i = 0; i < pendingSleepCount; i++) {
-    if (date == pendingSleep[i].date) return i;
-  }
-  if (pendingSleepCount == MAX_PENDING_DAYS) {
-    for (int i = 1; i < MAX_PENDING_DAYS; i++) pendingSleep[i-1] = pendingSleep[i];
-    pendingSleepCount--;
-  }
-  SleepTotals &s = pendingSleep[pendingSleepCount];
-  strncpy(s.date, date.c_str(), 10); s.date[10] = '\0';
-  s.nightMinutes = s.nightWakeUps = s.napMinutes = s.napCount = 0;
-  return pendingSleepCount++;
-}
-
-
-
 
 // ---------- Wi-Fi ----------
 
@@ -1070,12 +1089,17 @@ void uploadLatest() {
 
 // ---------- Daily activity JSON ----------
 
-String dayJson(const uint32_t seconds[3]) {
+String dayJson(const uint32_t seconds[3], const SleepCounter *naps) {
   JsonDocument row;
 
   row["restingSeconds"] = seconds[RESTING];
   row["walkingSeconds"] = seconds[WALKING];
   row["runningSeconds"] = seconds[RUNNING];
+
+  if (naps != nullptr) {          // COL-10: today's naps so far
+    row["napMinutes"] = naps->sleepMinutes;
+    row["napCount"] = napCountOf(*naps);
+  }
 
   row["updatedAt"][".sv"] = "timestamp";
 
@@ -1088,37 +1112,44 @@ String dayJson(const uint32_t seconds[3]) {
 
 // ---------- Upload sleep (COL-10.2) ----------
 
+// Only the parts that are filled, so sending the naps never erases the night
 String sleepJson(const SleepTotals &s) {
   JsonDocument row;
-  row["sleepMinutes"] = s.nightMinutes;   // kept name for app compatibility
-  row["wakeUps"]      = s.nightWakeUps;
-  row["napMinutes"]   = s.napMinutes;
-  row["napCount"]     = s.napCount;
-  String json; serializeJson(row, json);
+
+  if (s.hasNight) {
+    row["sleepMinutes"] = s.nightMinutes;
+    row["wakeUps"] = s.nightWakeUps;
+  }
+
+  if (s.hasNaps) {
+    row["napMinutes"] = s.napMinutes;
+    row["napCount"] = s.napCount;
+  }
+
+  String json;
+  serializeJson(row, json);
   return json;
 }
 
-void uploadNights() {
-  while (pendingNightCount > 0 && !firebaseToken.isEmpty()) {
-    NightTotals &night = pendingNights[0];
+void uploadSleep() {
+  while (pendingSleepCount > 0 && !firebaseToken.isEmpty()) {
+    SleepTotals &sleep = pendingSleep[0];
 
     // PATCH adds the sleep to that day's entry without removing its activity totals
     if (
       sendToFirebase(
         "PATCH",
-        "collarDays/" + collarId + "/" + String(night.date),
-        nightJson(night)
+        "collarDays/" + collarId + "/" + String(sleep.date),
+        sleepJson(sleep)
       ) != 200
     ) {
       return;
     }
 
-    Serial.printf(
-      "Sent the sleep of the night before %s\n",
-      night.date
-    );
+    Serial.printf("Sent the sleep of %s\n", sleep.date);
 
-    removeOldestPendingNight();
+    removeOldestPendingSleep();
+    saveToMemory();
   }
 }
 
@@ -1135,7 +1166,7 @@ void uploadDays() {
       sendToFirebase(
         "PATCH",   // PATCH, not PUT: keeps the night's sleep in the same entry
         path,
-        dayJson(day.seconds)
+        dayJson(day.seconds, nullptr)   // naps of old days are sent with their sleep
       ) != 200
     ) {
       return;
@@ -1159,10 +1190,13 @@ void uploadDays() {
   memcpy(seconds, todaySeconds, sizeof(seconds));
   unlockData();
 
+  // COL-10: today's naps so far go up too, so the app shows them during the day
+  const SleepCounter *naps = (dayDate == currentDate) ? &sleepDay : nullptr;
+
   sendToFirebase(
     "PATCH",
     "collarDays/" + collarId + "/" + currentDate,
-    dayJson(seconds)
+    dayJson(seconds, naps)
   );
 }
 
@@ -1307,7 +1341,7 @@ void loop() {
   if (daysDue) {
     daysDue = false;
 
-    uploadNights();
+    uploadSleep();
     uploadDays();
   }
 

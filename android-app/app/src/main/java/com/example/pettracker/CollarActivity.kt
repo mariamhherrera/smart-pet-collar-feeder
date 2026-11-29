@@ -8,6 +8,10 @@ import android.content.res.ColorStateList
 import android.view.View
 import android.view.animation.OvershootInterpolator
 import android.widget.ImageView
+import android.widget.LinearLayout
+import android.text.Spannable
+import android.text.SpannableStringBuilder
+import android.text.style.RelativeSizeSpan
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -123,22 +127,48 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
         )
     }
 
-    /** COL-10.3 / COL-14.2: hours slept and wake-ups last night (10 PM to 7 AM). */
+    /** COL-10.3: sleep card. Total = last night (10 PM to 7 AM) + today's naps. */
     private fun showSleep(today: Map<*, *>?) {
-        val night = SleepNights.sleepMinutes(today)
+        val night = SleepNights.sleepMinutes(today)    // null = no night sent yet
         val naps = SleepNights.napMinutes(today)
-        val total = (night ?: 0L) + naps
+        val hasData = night != null || naps > 0
 
         findViewById<TextView>(R.id.textSleepHours).text =
-            if (night == null && naps == 0L) "--" else SleepNights.hoursText(total)
-        findViewById<TextView>(R.id.textSleepDetail).text = when {
-            night == null && naps == 0L -> "No sleep data yet"
-            naps == 0L -> "${SleepNights.hoursText(night!!)} at night · " +
-                    SleepNights.wakeUpsText(SleepNights.wakeUps(today))
+            if (hasData) bigHours((night ?: 0L) + naps) else "--"
+        findViewById<TextView>(R.id.textSleepNight).text =
+            if (night != null) SleepNights.shortText(night) else "--"
+        findViewById<TextView>(R.id.textSleepNaps).text =
+            if (hasData) SleepNights.shortText(naps) else "--"
 
-            night == null -> "${SleepNights.hoursText(naps)} in naps today"
-            else -> "${SleepNights.hoursText(night)} night + ${SleepNights.hoursText(naps)} naps"
+        // Bar: each part is as long as its minutes. Both hidden = grey empty bar.
+        setSleepBar(R.id.barSleepNight, night ?: 0L)
+        setSleepBar(R.id.barSleepNaps, naps)
+        val both = (night ?: 0L) > 0 && naps > 0
+        findViewById<View>(R.id.barSleepGap).visibility = if (both) View.VISIBLE else View.GONE
+    }
+
+    private fun setSleepBar(id: Int, minutes: Long) {
+        val bar = findViewById<View>(id)
+        bar.visibility = if (minutes > 0) View.VISIBLE else View.GONE
+        (bar.layoutParams as LinearLayout.LayoutParams).weight = minutes.toFloat()
+        bar.requestLayout()
+    }
+
+    /** "11 h 51 min" with the numbers big and the words smaller, like the design. */
+    private fun bigHours(minutes: Long): CharSequence {
+        val text = SpannableStringBuilder()
+        fun add(part: String, small: Boolean) {
+            val from = text.length
+            text.append(part)
+            if (small) text.setSpan(RelativeSizeSpan(0.65f), from, text.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
+        if (minutes >= 60) {
+            add("${minutes / 60}", false)
+            add(" h ", true)
+        }
+        add("${minutes % 60}", false)
+        add(" min", true)
+        return text
     }
 
     private fun stopListening() {

@@ -50,13 +50,14 @@ object SleepNights {
         val name = SimpleDateFormat("EEE", Locale.getDefault())
         return Array(keys.size) { name.format(parse.parse(keys[it])!!) }
     }
+
+    /** Minutes of naps that day (0 if none). */
     fun napMinutes(day: Map<*, *>?): Long = (day?.get("napMinutes") as? Number)?.toLong() ?: 0L
-    fun napCount(day: Map<*, *>?): Long   = (day?.get("napCount") as? Number)?.toLong() ?: 0L
 
-    fun totalHoursText(day: Map<*, *>?): String {
-        val total = (sleepMinutes(day) ?: 0L) + napMinutes(day)
-        return hoursText(total)
-    }
+    /** Number of separate naps that day (0 if none). */
+    fun napCount(day: Map<*, *>?): Long = (day?.get("napCount") as? Number)?.toLong() ?: 0L
 
-
+    /** Short text for the Night and Naps tiles: "8h 12m" or "45m" */
+    fun shortText(minutes: Long): String =
+        if (minutes < 60) "${minutes}m" else "${minutes / 60}h ${minutes % 60}m"
 }

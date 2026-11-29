@@ -203,23 +203,139 @@
                         android:layout_marginStart="10dp" />
                 </LinearLayout>
 
+                <!-- Total: night + naps, like "11 h 51 min" (units made smaller in CollarActivity) -->
                 <TextView
                     android:id="@+id/textSleepHours"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="--"
                     style="@style/Pt.Metric"
-                    android:textSize="24sp"
-                    android:layout_marginTop="12dp" />
+                    android:textSize="34sp"
+                    android:layout_marginTop="14dp" />
 
-                <TextView
-                    android:id="@+id/textSleepDetail"
+                <!-- Bar: dark part = night, light part = naps. Grey when there is no data -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="8dp"
+                    android:orientation="horizontal"
+                    android:background="@drawable/bg_sleep_bar_empty"
+                    android:layout_marginTop="14dp">
+
+                    <View
+                        android:id="@+id/barSleepNight"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_sleep_bar_night"
+                        android:visibility="gone" />
+
+                    <View
+                        android:id="@+id/barSleepGap"
+                        android:layout_width="3dp"
+                        android:layout_height="match_parent"
+                        android:background="@android:color/white"
+                        android:visibility="gone" />
+
+                    <View
+                        android:id="@+id/barSleepNaps"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_sleep_bar_naps"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- Two tiles: Night and Naps -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Waiting for sleep data from the collar"
-                    style="@style/Pt.Body"
-                    android:textSize="12sp"
-                    android:layout_marginTop="2dp" />
+                    android:orientation="horizontal"
+                    android:layout_marginTop="14dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:background="@drawable/bg_sleep_tile"
+                        android:padding="12dp"
+                        android:layout_marginEnd="6dp">
+
+                        <ImageView
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:padding="8dp"
+                            android:background="@drawable/bg_sleep_tile_icon"
+                            android:src="@drawable/ic_moon_filled"
+                            android:tint="@color/sleep_night"
+                            android:contentDescription="Night" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:layout_marginStart="10dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Night"
+                                style="@style/Pt.Label"
+                                android:textColor="@color/text_muted" />
+
+                            <TextView
+                                android:id="@+id/textSleepNight"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="--"
+                                style="@style/Pt.Title"
+                                android:layout_marginTop="2dp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:background="@drawable/bg_sleep_tile"
+                        android:padding="12dp"
+                        android:layout_marginStart="6dp">
+
+                        <ImageView
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:padding="8dp"
+                            android:background="@drawable/bg_sleep_tile_icon"
+                            android:src="@drawable/ic_sun_dots"
+                            android:tint="@color/sleep_night"
+                            android:contentDescription="Naps" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:layout_marginStart="10dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Naps"
+                                style="@style/Pt.Label"
+                                android:textColor="@color/text_muted" />
+
+                            <TextView
+                                android:id="@+id/textSleepNaps"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="--"
+                                style="@style/Pt.Title"
+                                android:layout_marginTop="2dp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
 
             <!-- ===== Activity right now (COL-2.2): Resting / Walking / Running ===== -->

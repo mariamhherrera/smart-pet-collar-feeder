@@ -39,4 +39,16 @@ class SleepNightsTest {
         assertEquals(listOf("2026-02-26", "2026-02-27", "2026-02-28", "2026-03-01",
             "2026-03-02", "2026-03-03", "2026-03-04"), SleepNights.lastSevenKeys("2026-03-04"))
     }
+
+    @Test
+    fun napsAndTileText() {
+        val day = mapOf("sleepMinutes" to 492L, "napMinutes" to 219L, "napCount" to 2L)
+        assertEquals(219L, SleepNights.napMinutes(day))
+        assertEquals(2L, SleepNights.napCount(day))
+        assertEquals(0L, SleepNights.napMinutes(mapOf("sleepMinutes" to 492L)))  // no naps sent
+        assertEquals("8h 12m", SleepNights.shortText(492))
+        assertEquals("3h 39m", SleepNights.shortText(219))
+        assertEquals("45m", SleepNights.shortText(45))
+        assertEquals("11 h 51 min", SleepNights.hoursText(492 + 219))
+    }
 }

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.Spinner
 import android.widget.TextView
@@ -36,6 +37,7 @@ class ProfileActivity : Activity() {
     private lateinit var editWeight: EditText
     private lateinit var editAge: EditText
     private lateinit var editHealth: EditText
+    private lateinit var checkNeutered: CheckBox
     private var setupMealLimit = SettingsStorage.DEFAULT_MEAL_LIMIT   // first setup only
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,6 +70,7 @@ class ProfileActivity : Activity() {
         editWeight = findViewById(R.id.editWeight)
         editAge = findViewById(R.id.editAge)
         editHealth = findViewById(R.id.editHealth)
+        checkNeutered = findViewById(R.id.checkNeutered)
 
         val buttonSave =
             findViewById<Button>(R.id.buttonSaveProfile)
@@ -240,6 +243,7 @@ class ProfileActivity : Activity() {
         editWeight.setText(profile.weight.toString())
         editAge.setText(profile.age.toString())
         editHealth.setText(profile.health)
+        checkNeutered.isChecked = profile.neutered
 
         val adapter = spinnerSpecies.adapter
 
@@ -313,7 +317,8 @@ class ProfileActivity : Activity() {
             breed = breed,
             weight = weight,
             age = age,
-            health = health
+            health = health,
+            neutered = checkNeutered.isChecked
         )
 
         val saved = database.savePetProfile(uid, profile)
@@ -364,4 +369,3 @@ class ProfileActivity : Activity() {
         finish()
     }
 }
-

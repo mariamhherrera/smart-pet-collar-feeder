@@ -13,7 +13,8 @@ object PetProfileCloud {
         "breed" to profile.breed,
         "weight" to profile.weight,
         "age" to profile.age,
-        "health" to profile.health
+        "health" to profile.health,
+        "neutered" to profile.neutered
     )
 
     /** Null if nothing is saved online yet (or the name is missing). */
@@ -26,7 +27,8 @@ object PetProfileCloud {
             breed = map["breed"] as? String ?: "",
             weight = CollarReading.number(map["weight"]) ?: 0.0,
             age = CollarReading.number(map["age"]) ?: 0.0,
-            health = map["health"] as? String ?: ""
+            health = map["health"] as? String ?: "",
+            neutered = map["neutered"] as? Boolean ?: false   // profiles saved before ABF-1.2 have none
         )
     }
 }

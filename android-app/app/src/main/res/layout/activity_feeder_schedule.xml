@@ -27,23 +27,23 @@
             android:paddingTop="20dp"
             android:paddingBottom="32dp">
 
-        <!-- ===== Feeder connection ===== -->
-        <LinearLayout
-            style="@style/Pt.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            <!-- ===== Feeder connection ===== -->
+            <LinearLayout
+                style="@style/Pt.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
-            <ImageView
-                style="@style/Pt.Icon"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:padding="14dp"
-                android:background="@drawable/bg_icon_orange"
-                android:src="@drawable/ic_restaurant"
-                android:contentDescription="Feeder"
-                android:tint="@color/accent" />
+                <ImageView
+                    style="@style/Pt.Icon"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:padding="14dp"
+                    android:background="@drawable/bg_icon_orange"
+                    android:src="@drawable/ic_restaurant"
+                    android:contentDescription="Feeder"
+                    android:tint="@color/accent" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -98,7 +98,7 @@
                         android:background="@drawable/bg_tile"
                         android:layout_marginTop="8dp" />
                 </LinearLayout>
-        </LinearLayout>
+            </LinearLayout>
 
             <!-- ===== Food level (FD-4 fills in the number) ===== -->
             <LinearLayout
@@ -167,6 +167,44 @@
                     android:textColor="@color/primary"
                     android:background="@drawable/bg_tile"
                     android:layout_marginTop="12dp" />
+            </LinearLayout>
+
+            <!-- ===== Daily calories (ABF-1.3), from the pet profile (ABF-1.1) ===== -->
+            <LinearLayout
+                style="@style/Pt.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <ImageView
+                        style="@style/Pt.Icon"
+                        android:background="@drawable/bg_icon_teal"
+                        android:src="@drawable/ic_restaurant"
+                        android:contentDescription="Daily calories"
+                        android:tint="@color/primary" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Daily calories"
+                        style="@style/Pt.Label"
+                        android:layout_marginStart="10dp" />
+
+                    <TextView
+                        android:id="@+id/textDailyCalories"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="-- kcal"
+                        style="@style/Pt.Metric"
+                        android:textSize="26sp" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- ===== Daily schedule ===== -->

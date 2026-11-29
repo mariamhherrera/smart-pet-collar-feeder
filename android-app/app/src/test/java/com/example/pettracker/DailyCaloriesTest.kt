@@ -59,6 +59,36 @@ class DailyCaloriesTest {
         assertEquals(DailyCalories.perDay("Dog", 20.0, 5.0, true), DailyCalories.perDay(" dog ", 20.0, 5.0, true))
     }
 
+    // ---------- ABF-1.3: Feeder page ----------
+
+    private val charlie = PetProfile("Charlie", "Cat", "Blue", 10.0, 9.0, "none", neutered = true)
+
+    @Test
+    fun profileGivesTheFeederPageNumber() {
+        // 70 x 10^0.75 = 393.6, x 1.2 = 472
+        assertEquals(472, DailyCalories.forProfile(charlie))
+    }
+
+    @Test
+    fun valueChangesAfterTheWeightIsEdited() {   // ABF-1.3: Done when
+        val before = DailyCalories.forProfile(charlie)!!
+        val after = DailyCalories.forProfile(charlie.copy(weight = 9.0))!!
+        assertTrue(after < before)
+    }
+
+    @Test
+    fun noProfileGivesNoNumber() {
+        assertNull(DailyCalories.forProfile(null))
+        assertNull(DailyCalories.forProfile(charlie.copy(species = "Select species")))
+    }
+
+    @Test
+    fun noteUnderTheNumber() {
+        assertEquals("Neutered cat, 10 kg, 9 years", DailyCalories.describe(charlie))
+        assertEquals("Not neutered dog, 4.5 kg, 1 year",
+            DailyCalories.describe(PetProfile("Max", "Dog", "Pug", 4.5, 1.0, "None")))
+    }
+
     @Test
     fun badProfileGivesNoCalories() {
         assertNull(DailyCalories.perDay("Select species", 20.0, 5.0, true))

@@ -58,4 +58,26 @@ object DailyCalories {
         val f = factor(species, ageYears, neutered) ?: return null
         return (resting(weightKg) * f).roundToInt()
     }
+
+    // ---------- ABF-1.3: shown on the Feeder page ----------
+
+    /** Daily calories for a saved profile, or null if there is no usable profile. */
+    @JvmStatic
+    fun forProfile(profile: PetProfile?): Int? =
+        profile?.let { perDay(it.species, it.weight, it.age, it.neutered) }
+
+    /** The line under the number, for example "Neutered cat, 10 kg, 9 years". */
+    @JvmStatic
+    fun describe(profile: PetProfile): String {
+        val species = profile.species.trim().lowercase()
+        val status = if (profile.neutered) "Neutered" else "Not neutered"
+        return "$status $species, ${shortNumber(profile.weight)} kg, ${shortNumber(profile.age)} " +
+                (if (profile.age == 1.0) "year" else "years")
+    }
+
+    /** 10.0 -> "10", 4.25 -> "4.3" */
+    private fun shortNumber(value: Double): String {
+        val rounded = (value * 10).roundToInt() / 10.0
+        return if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString()
+    }
 }

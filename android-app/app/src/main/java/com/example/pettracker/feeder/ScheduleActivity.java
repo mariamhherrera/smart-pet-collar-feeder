@@ -13,6 +13,9 @@ import android.app.AlertDialog;
 import android.widget.EditText;
 
 import com.example.pettracker.FeederLink;
+import com.example.pettracker.DailyCalories;
+import com.example.pettracker.DatabaseHelper;
+import com.example.pettracker.PetProfile;
 import com.example.pettracker.BottomNav;
 import com.example.pettracker.FeederStatus;
 import com.example.pettracker.FoodLevel;
@@ -154,6 +157,7 @@ public class ScheduleActivity extends Activity {
         ticker.post(tick);
         // COM-3.3: once on Wi-Fi, the feeder writes its food level to Firebase every 30 s
         String uid = FirebaseAuth.getInstance().getUid();
+        showDailyCalories(uid);   // ABF-1.3: updated every time the page opens (after a profile edit too)
         if (uid != null) {
             statusCloud = new PetCloudRepository(uid);
             statusListener = statusCloud.listenToFeederStatus(status -> {
@@ -284,6 +288,15 @@ public class ScheduleActivity extends Activity {
         });
     }
     /** FD-3: shows the bowl weight in the Smart feeder card, or hides it if none yet. */
+    /** ABF-1.3: the pet's daily calories from its profile (ABF-1.1 formula). */
+    /** ABF-1.3: the pet's daily calories from its profile (ABF-1.1 formula). */
+    private void showDailyCalories(String uid) {
+        TextView value = findViewById(R.id.textDailyCalories);
+        PetProfile profile = uid == null ? null : new DatabaseHelper(this).getPetProfile(uid);
+        Integer kcal = DailyCalories.forProfile(profile);
+        value.setText(kcal == null ? "-- kcal" : kcal + " kcal");
+    }
+
     private void showBowlWeight(Integer grams) {
         TextView view = findViewById(R.id.textBowlWeight);
         if (grams == null) {

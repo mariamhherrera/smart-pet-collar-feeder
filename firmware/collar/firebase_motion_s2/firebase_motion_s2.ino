@@ -13,7 +13,10 @@
        and today's minutes to Firebase:  collars/<collar ID>/latest
     5. Every minute: sends today's totals to  collarDays/<collar ID>/<date>
        for the History graphs.
-    6. At night (10 PM to 7 AM): counts the minutes asleep and the wake-ups
+    6. Find my pet (COL-12): every 5 s reads  collars/<collar ID>/find.
+       When the owner taps Find my pet, the LED flashes and the buzzer beeps
+       for 30 s, or until Stop (see find_my_pet.h).
+    7. At night (10 PM to 7 AM): counts the minutes asleep and the wake-ups
        (COL-10, COL-14, see sleep.h). In the morning they are added to that
        day's entry: collarDays/<collar ID>/<date> sleepMinutes, wakeUps
 
@@ -40,6 +43,7 @@
 #include "secrets.h"
 #include "activity.h"
 #include "sleep.h"
+#include "find_my_pet.h"
 
 // ---------- Settings ----------
 
@@ -47,6 +51,10 @@ const uint8_t MPU_ADDR = 0x68;
 const uint8_t BATTERY_GAUGE_ADDR = 0x36;
 
 // NEO-7M GPS configuration
+// Find my pet (COL-12): LED through the 100 ohm resistor, buzzer through the transistor
+const int LED_PIN = 9;
+const int BUZZER_PIN = 10;
+
 const int GPS_RX_PIN = 38;
 const int GPS_TX_PIN = 39;
 const uint32_t GPS_BAUD = 9600;
@@ -160,6 +168,11 @@ uint32_t lastDayMs = 0;
 uint32_t lastWifiTryMs = 0;
 uint32_t lastLoginTryMs = 0;
 uint32_t lastAuthMs = 0;
+
+// COL-12: Find my pet. Set by loop(), used by the light-and-beep task
+volatile bool findOn = false;
+volatile uint32_t findStartMs = 0;
+uint32_t findHandledAt = 0;   // the last command we already started for
 
 bool timeStarted = false;
 bool daysDue = false;
@@ -946,6 +959,102 @@ int sendToFirebase(
   return code;
 }
 
+// ---------- Read from Firebase ----------
+
+// Like sendToFirebase, but reads: puts the answer in body. Returns the HTTP code.
+int readFromFirebase(const String &path, String &body) {
+  WiFiClientSecure client;
+  secureClient(client);
+
+  HTTPClient http;
+
+  http.setReuse(false);
+  http.setTimeout(15000);
+
+  if (!http.begin(client, databaseUrl(path))) {
+    return -1;
+  }
+
+  int code = http.GET();
+
+  if (code == 200) {
+    body = http.getString();
+  } else {
+    Serial.printf("Firebase GET %s failed. HTTP code: %d\n", path.c_str(), code);
+  }
+
+  http.end();
+  client.stop();
+
+  if (code == 401) {
+    firebaseToken = "";
+  }
+
+  return code;
+}
+
+// ---------- Find my pet (COL-12) ----------
+
+// Reads  collars/<collar ID>/find = { on: true/false, at: time in ms }
+void checkFindCommand() {
+  String body;
+
+  if (readFromFirebase("collars/" + collarId + "/find", body) != 200) {
+    return;
+  }
+
+  JsonDocument command;
+
+  if (deserializeJson(command, body)) {
+    return;                               // empty ("null") or not JSON
+  }
+
+  bool on = command["on"] | false;
+  uint32_t at = (uint32_t)((command["at"] | 0.0) / 1000);   // ms -> s
+  uint32_t now = (uint32_t)time(nullptr);
+
+  if (findShouldStart(on, at, findHandledAt, now)) {
+    findHandledAt = at;
+    findStartMs = millis();
+    findOn = true;
+    Serial.println("Find my pet: light and beep for 30 s");
+  } else if (!on && findOn) {
+    findOn = false;
+    Serial.println("Find my pet: stopped from the app");
+  }
+}
+
+// Runs on its own, so the light and beeps keep their rhythm
+// even while loop() waits for Firebase
+void findTask(void *unused) {
+  bool beeping = false;
+
+  while (true) {
+    bool led = false;
+    bool beep = false;
+
+    if (findOn) {
+      uint32_t elapsed = millis() - findStartMs;
+
+      if (elapsed >= FIND_LENGTH_MS) {
+        findOn = false;                   // 30 s are over
+        Serial.println("Find my pet: done (30 s)");
+      } else {
+        led = findLedOn(elapsed);
+        beep = findBeepOn(elapsed);
+      }
+    }
+
+    digitalWrite(LED_PIN, led ? HIGH : LOW);
+
+    if (beep && !beeping) tone(BUZZER_PIN, FIND_BEEP_HZ);
+    if (!beep && beeping) noTone(BUZZER_PIN);
+    beeping = beep;
+
+    vTaskDelay(pdMS_TO_TICKS(20));
+  }
+}
+
 // ---------- Upload latest collar data ----------
 
 void uploadLatest() {
@@ -1258,6 +1367,21 @@ void setup() {
 
   // ---------- Start motion sensor ----------
 
+  // COL-12: Find my pet light and buzzer, off at start
+  pinMode(LED_PIN, OUTPUT);
+  digitalWrite(LED_PIN, LOW);
+  pinMode(BUZZER_PIN, OUTPUT);
+  digitalWrite(BUZZER_PIN, LOW);
+
+  xTaskCreate(
+    findTask,
+    "find",
+    2048,
+    nullptr,
+    1,
+    nullptr
+  );
+
   xTaskCreate(
     sensorTask,
     "sensor",
@@ -1336,6 +1460,7 @@ void loop() {
     lastLatestMs = now;
 
     uploadLatest();
+    checkFindCommand();   // COL-12: did the owner tap Find my pet or Stop?
   }
 
   if (daysDue) {

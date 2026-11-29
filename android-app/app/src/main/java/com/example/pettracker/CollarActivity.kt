@@ -60,6 +60,10 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
 
     private val permissionRequest = 411
 
+    // COL-12.2: Find my pet. The collar stops by itself after 30 s, so the button goes back then too.
+    private var finding = false
+    private val findOver = Runnable { showFinding(false) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_collar)
@@ -78,6 +82,20 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
                 startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri))
             } catch (e: android.content.ActivityNotFoundException) {
                 android.widget.Toast.makeText(this, "No maps app on this phone", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        // COL-12.2: Find my pet / Stop
+        findViewById<Button>(R.id.buttonFindPet).setOnClickListener {
+            val cloud = cloud ?: return@setOnClickListener
+            val start = !finding
+            showFinding(start)
+            cloud.sendFindMyPet(start) { error ->
+                if (error != null) runOnUiThread {
+                    showFinding(false)
+                    android.widget.Toast.makeText(this, "Could not reach the collar: $error",
+                        android.widget.Toast.LENGTH_LONG).show()
+                }
             }
         }
 
@@ -110,6 +128,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
         lastReadingTime = 0L
         val cloud = PetCloudRepository(uid, id)
         this.cloud = cloud
+        setFindButton(id != null)
         if (id == null) {
             showNoCollar()
             return
@@ -125,6 +144,24 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
             onValue = { days -> runOnUiThread { showSleep(days[today]) } },
             onError = { }
         )
+    }
+
+    /** COL-12.2: "Stop" while the collar is flashing and beeping, "Find my pet" otherwise. */
+    private fun showFinding(on: Boolean) {
+        finding = on
+        findViewById<Button>(R.id.buttonFindPet).text = if (on) "Stop" else "Find my pet"
+        findViewById<TextView>(R.id.textFindStatus).text =
+            if (on) "The collar is flashing and beeping (stops after 30 s)"
+            else "The collar flashes, then beeps softly for 30 seconds"
+        clockHandler.removeCallbacks(findOver)
+        if (on) clockHandler.postDelayed(findOver, 30_000L)
+    }
+
+    /** The button only works when a collar is linked to the pet. */
+    private fun setFindButton(enabled: Boolean) {
+        val button = findViewById<Button>(R.id.buttonFindPet)
+        button.isEnabled = enabled
+        button.alpha = if (enabled) 1f else 0.5f
     }
 
     /** COL-10.3: sleep card. Total = last night (10 PM to 7 AM) + today's naps. */
@@ -191,6 +228,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
     override fun onPause() {
         super.onPause()
         resumed = false
+        showFinding(false)   // the collar keeps going; the button just resets
         stopListening()
         clockHandler.removeCallbacks(refreshStatus)
         // Only one page can talk to the collar over Bluetooth at a time, so let go when leaving

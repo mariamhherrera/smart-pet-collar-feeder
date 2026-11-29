@@ -175,6 +175,57 @@
                     android:layout_marginTop="14dp" />
             </LinearLayout>
 
+            <!-- ===== Find my pet (COL-12.2): the collar flashes and beeps for 30 s ===== -->
+            <LinearLayout
+                style="@style/Pt.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <ImageView
+                        style="@style/Pt.Icon"
+                        android:background="@drawable/bg_icon_teal"
+                        android:src="@drawable/ic_pets"
+                        android:tint="@color/primary"
+                        android:contentDescription="Find my pet" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Find my pet"
+                        style="@style/Pt.Label"
+                        android:layout_marginStart="10dp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/textFindStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="The collar flashes, then beeps softly for 30 seconds"
+                    style="@style/Pt.Body"
+                    android:layout_marginTop="12dp" />
+
+                <Button
+                    android:id="@+id/buttonFindPet"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:minHeight="44dp"
+                    android:text="Find my pet"
+                    android:textSize="14sp"
+                    android:textColor="@color/white"
+                    android:background="@drawable/bg_primary_button"
+                    android:stateListAnimator="@null"
+                    android:enabled="false"
+                    android:alpha="0.5"
+                    android:layout_marginTop="14dp" />
+            </LinearLayout>
+
             <!-- ===== Sleep last night (COL-10.3, COL-14.2: hours slept and wake-ups from the collar) ===== -->
             <LinearLayout
                 style="@style/Pt.Card"

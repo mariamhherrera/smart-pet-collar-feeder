@@ -25,6 +25,9 @@
         },
         "owner": {
           ".write": "auth != null && (!data.exists() || data.val() === auth.uid) && (!newData.exists() || newData.val() === auth.uid)"
+        },
+        "find": {
+          ".write": "auth != null && data.parent().child('owner').val() === auth.uid"
         }
       }
     },

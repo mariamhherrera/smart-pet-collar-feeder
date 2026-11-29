@@ -71,6 +71,19 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
             .addOnFailureListener { e -> onError(e.message ?: "Could not load sleep data") }
     }
 
+    /**
+     * COL-12.2: Find my pet (on = true) or Stop (on = false).
+     * Writes collars/<collarId>/find = { on, at }. The collar reads it every 5 s
+     * and ignores a command older than 1 minute. [onDone] gets null when it worked.
+     */
+    fun sendFindMyPet(on: Boolean, onDone: (String?) -> Unit) {
+        val id = collarId ?: run { onDone("No collar linked"); return }
+        root.child("collars").child(id).child("find")
+            .setValue(mapOf("on" to on, "at" to ServerValue.TIMESTAMP))
+            .addOnSuccessListener { onDone(null) }
+            .addOnFailureListener { e -> onDone(e.message ?: "Could not reach Firebase") }
+    }
+
     /** COL-6: reads the newest collar reading once (used by "Set home" in Settings). */
     fun loadLatestCollar(onValue: (Map<String, Any>?) -> Unit, onError: (String) -> Unit) {
         val latest = collarLatest ?: run { onValue(null); return }

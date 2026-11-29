@@ -56,7 +56,7 @@
         <item name="android:fontFamily">@font/plus_jakarta_sans_bold</item>
     </style>
 
-    <!-- Big number: 88, 6:00 PM -->
+    <!-- Big number: 88, 18:00 -->
     <style name="Pt.Metric">
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:letterSpacing">-0.02</item>

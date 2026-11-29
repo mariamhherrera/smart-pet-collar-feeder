@@ -398,7 +398,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Nap status: "Locky is napping now" (moon, gently pulsing) or "Nap ended at 4:28 PM" (sun).
+                <!-- Nap status: "Locky is napping now" (moon, gently pulsing) or "Nap ended at 16:28" (sun).
                      Hidden when there was no nap today. -->
                 <LinearLayout
                     android:id="@+id/layoutNapStatus"

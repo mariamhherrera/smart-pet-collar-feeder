@@ -19,6 +19,7 @@ import com.example.pettracker.PetProfile;
 import com.example.pettracker.BottomNav;
 import com.example.pettracker.FeederStatus;
 import com.example.pettracker.FoodLevel;
+import com.example.pettracker.TimeText;
 import com.example.pettracker.FoodLevelStorage;
 import com.example.pettracker.MealLimit;
 import com.example.pettracker.SettingsStorage;
@@ -244,7 +245,7 @@ public class ScheduleActivity extends Activity {
             text.setTextColor(getColor(R.color.text_secondary));
             bar.setProgress(0);
             String last = saved.getCheckedAt() > 0
-                    ? android.text.format.DateFormat.getTimeFormat(this).format(new Date(saved.getCheckedAt())) : null;
+                    ? TimeText.format(new Date(saved.getCheckedAt())) : null;
             note.setText(statusLoaded ? FoodLevel.offlineNote(percent, last) : "Checking the feeder…");
             note.setTextColor(getColor(R.color.text_secondary));
             return;
@@ -260,7 +261,7 @@ public class ScheduleActivity extends Activity {
         text.setText(percent + "%");
         text.setTextColor(low ? getColor(R.color.bad) : getColor(R.color.text_primary));
         bar.setProgress(percent);
-        String time = android.text.format.DateFormat.getTimeFormat(this).format(new Date(saved.getCheckedAt()));
+        String time = TimeText.format(new Date(saved.getCheckedAt()));
         note.setText(low ? "Low, refill the feeder · checked " + time : "Checked " + time);
         note.setTextColor(low ? getColor(R.color.bad) : getColor(R.color.text_secondary));
     }

@@ -87,7 +87,7 @@ object CollarAlertWatcher {
         prefs.edit().putBoolean(KEY_OFFLINE, decision.alerted).apply()
         if (!decision.notify) return
 
-        val since = android.text.format.DateFormat.getTimeFormat(context).format(Date(lastReadingMillis))
+        val since = TimeText.format(Date(lastReadingMillis))
         PetNotifications.show(
             context, PetNotifications.ID_OFFLINE,
             "${petName(context, uid)}'s collar is offline",

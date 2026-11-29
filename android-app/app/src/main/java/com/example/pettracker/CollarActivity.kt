@@ -197,7 +197,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
         showNapStatus(today)
     }
 
-    /** "1 nap" under the Naps tile, and the pill: "Locky is napping now" or "Nap ended at 4:28 PM". */
+    /** "1 nap" under the Naps tile, and the pill: "Locky is napping now" or "Nap ended at 16:28". */
     private fun showNapStatus(today: Map<*, *>?) {
         val count = SleepNights.napCount(today)
         val countText = findViewById<TextView>(R.id.textSleepNapCount)
@@ -224,7 +224,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
             icon.setImageResource(R.drawable.ic_sun_dots)
             val ended = SleepNights.napEndedAt(today)
             text.text = if (ended != null) "Nap ended at " +
-                        android.text.format.DateFormat.getTimeFormat(this).format(Date(ended * 1000))
+                        TimeText.format(ended * 1000)
                         else "$petName had ${SleepNights.napCountText(count)} today"
         }
     }
@@ -319,7 +319,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
         findViewById<TextView>(R.id.textCollarActivity).text = reading.activityLabel() ?: "Measuring…"
         showActivitySymbol(reading.activity)
         textMotion.text = "Updated " +
-            android.text.format.DateFormat.getTimeFormat(this).format(Date(lastReadingTime))
+            TimeText.format(Date(lastReadingTime))
 
         // COL-2.3: today's minutes of each activity, counted on the collar
         val seconds = reading.secondsToday(HistoryRange.dayKey(System.currentTimeMillis()))
@@ -344,7 +344,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
         }
 
         val settings = SettingsStorage(this)
-        val seen = "Last seen " + android.text.format.DateFormat.getTimeFormat(this).format(Date(spot.timeMillis))
+        val seen = "Last seen " + TimeText.format(Date(spot.timeMillis))
         when (SafeZone.status(spot, settings.homeLatitude, settings.homeLongitude, settings.safeRadius)) {
             SafeZone.Status.INSIDE, SafeZone.Status.OUTSIDE -> {
                 val meters = SafeZone.distanceMeters(settings.homeLatitude!!, settings.homeLongitude!!,
@@ -371,7 +371,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
         }
         val online = CollarPairing.isOnline(lastReadingTime, System.currentTimeMillis())
         textStatus.text = if (online) "Online\n$collarId" else "Offline since " +
-            android.text.format.DateFormat.getTimeFormat(this).format(Date(lastReadingTime)) +
+            TimeText.format(Date(lastReadingTime)) +
             "\nShowing its last activity"
         textStatus.setTextColor(if (online) getColor(R.color.good) else getColor(R.color.bad))
     }

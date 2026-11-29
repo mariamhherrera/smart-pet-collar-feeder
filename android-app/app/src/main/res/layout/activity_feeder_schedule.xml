@@ -184,12 +184,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Feeding time"
-                    style="@style/Pt.Title" />
-
+                <!-- FD-1.3: pick a time and a portion, tap Add meal, then Save schedule -->
                 <TimePicker
                     android:id="@+id/timePicker"
                     android:layout_width="wrap_content"
@@ -197,19 +192,12 @@
                     android:layout_gravity="center_horizontal"
                     android:timePickerMode="spinner" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Portion size"
-                    style="@style/Pt.Title"
-                    android:layout_marginTop="8dp" />
-
                 <RadioGroup
                     android:id="@+id/portionGroup"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="4dp"
                     android:layout_marginStart="-4dp"
                     android:layout_marginEnd="-4dp">
 
@@ -231,24 +219,46 @@
                 </RadioGroup>
 
                 <Button
+                    android:id="@+id/addMealButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:text="+ Add meal"
+                    android:textSize="15sp"
+                    android:textAllCaps="false"
+                    android:textColor="@color/primary_dark"
+                    android:fontFamily="@font/plus_jakarta_sans_bold"
+                    android:background="@drawable/bg_secondary_button"
+                    android:stateListAnimator="@null"
+                    android:layout_marginTop="12dp" />
+
+                <!-- The meals, 3 per row (filled in by ScheduleActivity) -->
+                <LinearLayout
+                    android:id="@+id/mealList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginStart="-4dp"
+                    android:layout_marginEnd="-4dp" />
+
+                <TextView
+                    android:id="@+id/currentScheduleText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="No meals yet"
+                    android:gravity="center"
+                    style="@style/Pt.Body"
+                    android:textColor="@color/text_muted"
+                    android:layout_marginTop="12dp" />
+
+                <Button
                     android:id="@+id/saveButton"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:text="Save schedule"
                     android:textSize="16sp"
                     android:stateListAnimator="@null"
-                    android:layout_marginTop="20dp" />
-
-                <TextView
-                    android:id="@+id/currentScheduleText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:text="No schedule saved yet"
-                    style="@style/Pt.Body"
-                    android:background="@drawable/bg_tile"
-                    android:padding="12dp"
-                    android:layout_marginTop="12dp" />
+                    android:layout_marginTop="14dp" />
             </LinearLayout>
 
             <!-- ===== Feed now (FD-2.1) ===== -->

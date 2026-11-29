@@ -17,6 +17,7 @@ import com.example.pettracker.bluetooth.LinkConfig
 import com.example.pettracker.bluetooth.LinkListener
 import com.example.pettracker.bluetooth.LinkState
 import com.example.pettracker.feeder.ScheduleActivity
+import com.example.pettracker.feeder.MealPlan
 import com.example.pettracker.feeder.ScheduleStorage
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.ValueEventListener
@@ -219,7 +220,7 @@ class HomeActivity : Activity() {
                 val reply = FeederMessage.parse(line) ?: return@runOnUiThread // not a reply, ignore it
                 // Answers to the automatic TIME and SCHEDULE: keep showing "Feeder connected"
                 if (reply is FeederReply.TimeSet || reply is FeederReply.ScheduleSaved ||
-                    reply is FeederReply.LimitSet) return@runOnUiThread
+                    reply is FeederReply.MealsSaved || reply is FeederReply.LimitSet) return@runOnUiThread
                 val good = reply is FeederReply.Fed || reply is FeederReply.ScheduledFed
                 showFeederStatus(FeederMessage.screenText(reply), good)
             }
@@ -278,27 +279,35 @@ class HomeActivity : Activity() {
         showMealsToday()
     }
 
-    /** Next meal card: the time and portion saved on the Feeder page. */
+    /**
+     * Next meal card: the next of the meals saved on the Feeder page (FD-1.3).
+     * "Then 19:30" when another meal comes later today. After the last meal: tomorrow's first one.
+     */
     private fun showNextMeal() {
-        val schedule = ScheduleStorage(this)
         val textNextMeal = findViewById<TextView>(R.id.textNextMeal)
         val textNextPortion = findViewById<TextView>(R.id.textNextPortion)
+        val textThen = findViewById<TextView>(R.id.textNextMealThen)
+        val now = Calendar.getInstance()
+        val next = MealPlan.next(ScheduleStorage(this).meals,
+            now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE))
 
-        if (!schedule.hasSchedule()) {
+        if (next == null) {
             // First time (no schedule yet): nothing to edit, so the button says "Set schedule"
             textNextMeal.text = "Not set"
             textNextPortion.text = "No meal time yet"
+            textThen.visibility = android.view.View.GONE
             findViewById<Button>(R.id.buttonSchedule).text = "Set schedule"
             return
         }
         findViewById<Button>(R.id.buttonSchedule).text = "Edit schedule"
 
-        // Write the time the way the phone does (6:00 PM or 18:00)
-        val time = Calendar.getInstance()
-        time.set(Calendar.HOUR_OF_DAY, schedule.hour)
-        time.set(Calendar.MINUTE, schedule.minute)
-        textNextMeal.text = TimeText.format(time.time)
-        textNextPortion.text = portionName(schedule.portion) + " portion"
+        textNextMeal.text = next.meal.timeText          // always 24-hour, like the rest of the app
+        val portion = MealPlan.portionName(next.meal.portion)
+        textNextPortion.text = if (next.tomorrow) "Tomorrow · $portion" else "$portion portion"
+        // "Then 19:30" when another meal comes later today
+        val then = next.then
+        textThen.text = if (then != null) "Then ${then.timeText}" else ""
+        textThen.visibility = if (then != null) android.view.View.VISIBLE else android.view.View.GONE
     }
 
     /** UI-8.3: "1 of 3 meals today", using the limit from Settings. */
@@ -313,6 +322,7 @@ class HomeActivity : Activity() {
     /** Collar tile: online if a reading came in the last 30 seconds. */
     /** Feeder tile. COM-3.3: online only if the feeder wrote its status in the last 90 s. */
     private fun showFeederOnline() {
+        showNextMeal()   // FD-1.3: moves on to the next meal once a meal time has passed
         val status = lastFeederStatus
         val text = findViewById<TextView>(R.id.textFeederConnection)
         val connected = FeederStatus.isOnline(status, System.currentTimeMillis())

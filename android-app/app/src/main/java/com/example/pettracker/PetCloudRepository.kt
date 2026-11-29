@@ -6,7 +6,7 @@ import com.google.firebase.database.DatabaseReference
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ServerValue
 import com.google.firebase.database.ValueEventListener
-import java.util.Calendar
+import com.example.pettracker.feeder.MealPlan
 
 
 /**
@@ -281,54 +281,43 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
             .addOnFailureListener { onComplete(null, it.localizedMessage ?: "Firebase write failed") }
     }
 
-    fun saveSchedule(hour: Int, minute: Int, portion: Int,
-                     onComplete: (String?, String?) -> Unit) {
+    /**
+     * FD-1.3: saves the daily meals (up to 6) in feeder/schedule, and tells the feeder right away
+     * with a SET_SCHEDULE command. The feeder also reads feeder/schedule every minute, in case
+     * it missed the command. An empty list turns the schedule off.
+     * The first meal is also written as hour/minute/portion, for feeders with the older one-meal code.
+     * The feeder adds each meal to feeder/feedings when it gives it.
+     */
+    fun saveSchedule(meals: List<MealPlan.Meal>, onComplete: (String?, String?) -> Unit) {
         val commandRef = userRoot.child("feeder").child("commands").push()
         val commandId = commandRef.key ?: run {
             onComplete(null, "Could not create command ID"); return
         }
         val now = System.currentTimeMillis()
-        val nextMeal = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, hour)
-            set(Calendar.MINUTE, minute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            if (timeInMillis <= now) add(Calendar.DAY_OF_YEAR, 1)
-        }.timeInMillis
-        val scheduledFeedingId = userRoot.child("feeder").child("feedings").push().key
-            ?: run { onComplete(null, "Could not create scheduled feeding ID"); return }
+        val list = MealPlan.toFirebase(meals)
+        val first = MealPlan.sorted(meals).firstOrNull()
         val schedule = mapOf(
-            "enabled" to true,
-            "hour" to hour,
-            "minute" to minute,
-            "portion" to portion,
+            "enabled" to meals.isNotEmpty(),
+            "meals" to list.ifEmpty { null },
+            "hour" to first?.hour,
+            "minute" to first?.minute,
+            "portion" to first?.portion,
             "updatedAt" to now,
-            "nextFeedingId" to scheduledFeedingId
-        )
-        val plannedFeeding = mapOf(
-            "time" to nextMeal,
-            "scheduledTime" to nextMeal,
-            "portion" to portion,
-            "status" to "scheduled",
-            "source" to "scheduled",
-            "scheduleCommandId" to commandId
+            "nextFeedingId" to null       // older versions made a planned meal here, no longer used
         )
         val command = mapOf(
             "type" to "SET_SCHEDULE",
-            "command" to "SCHEDULE",
+            "command" to "MEALS",
             "source" to "app",
-            "hour" to hour,
-            "minute" to minute,
-            "portion" to portion,
+            "enabled" to meals.isNotEmpty(),
+            "meals" to list.ifEmpty { null },
             "status" to "pending",
-            "createdAt" to System.currentTimeMillis(),
-            "feedingId" to scheduledFeedingId
+            "createdAt" to now
         )
         userRoot.updateChildren(
             mapOf(
                 "feeder/schedule" to schedule,
-                "feeder/commands/$commandId" to command,
-                "feeder/feedings/$scheduledFeedingId" to plannedFeeding
+                "feeder/commands/$commandId" to command
             )
         ).addOnSuccessListener { onComplete(commandId, null) }
             .addOnFailureListener { onComplete(null, it.localizedMessage ?: "Firebase write failed") }

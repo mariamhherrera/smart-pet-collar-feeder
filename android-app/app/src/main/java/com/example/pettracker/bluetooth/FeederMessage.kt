@@ -17,6 +17,9 @@ sealed class FeederReply {
     /** The feeder saved the schedule. */
     data class ScheduleSaved(val hour: Int, val minute: Int, val portion: Int) : FeederReply()
 
+    /** FD-1.3: the feeder saved the list of daily meals ([count] meals). */
+    data class MealsSaved(val count: Int) : FeederReply()
+
     /** The feeder's clock was set. */
     object TimeSet : FeederReply()
 
@@ -46,8 +49,9 @@ sealed class FeederReply {
  * The messages between the app and the feeder, as written by
  * firmware/feeder/feeder_bluetooth/feeder_bluetooth.ino:
  *
- *     app sends:      FEED  |  FEED,2  |  SCHEDULE,07:30,2  |  TIME,21:45:00  |  LIMIT,3  |  LEVEL
- *     feeder replies: OK FED 3  |  ERR COOLDOWN  |  ERR DAILY LIMIT  |  OK SCHEDULE 07:30 2
+ *     app sends:      FEED  |  FEED,2  |  MEALS,08:00,1;19:30,2  |  MEALS,NONE
+ *                     SCHEDULE,07:30,2 (one meal, older versions)  |  TIME,21:45:00  |  LIMIT,3  |  LEVEL
+ *     feeder replies: OK FED 3  |  ERR COOLDOWN  |  ERR DAILY LIMIT  |  OK MEALS 2  |  OK SCHEDULE 07:30 2
  *                     OK TIME  |  OK LIMIT 3  |  OK LEVEL 63  |  ERR NO LEVEL
  *                     ERR BAD ...  |  ERR UNKNOWN <message>
  *     feeder sends by itself at the scheduled time:
@@ -68,7 +72,17 @@ object FeederMessage {
     @JvmStatic
     fun feedCommand(portion: Int): String = "FEED,$portion"
 
-    /** Saves the daily feeding time and portion, for example SCHEDULE,07:30,2. */
+    /**
+     * FD-1.3: saves all the daily meals, for example MEALS,08:00,1;19:30,2.
+     * MEALS,NONE removes them all.
+     */
+    @JvmStatic
+    fun mealsCommand(meals: List<com.example.pettracker.feeder.MealPlan.Meal>): String {
+        val text = com.example.pettracker.feeder.MealPlan.toText(meals)
+        return "MEALS," + text.ifEmpty { "NONE" }
+    }
+
+    /** Saves one daily feeding time and portion, for example SCHEDULE,07:30,2. */
     @JvmStatic
     fun scheduleCommand(hour: Int, minute: Int, portion: Int): String =
         String.format(Locale.US, "SCHEDULE,%02d:%02d,%d", hour, minute, portion)
@@ -120,6 +134,10 @@ object FeederMessage {
             val portion = parts[2].toIntOrNull() ?: return null
             return FeederReply.ScheduleSaved(hour, minute, portion)
         }
+        if (text.startsWith("OK MEALS ")) {
+            val count = text.removePrefix("OK MEALS ").trim().toIntOrNull() ?: return null
+            return FeederReply.MealsSaved(count)
+        }
         if (text == "OK TIME") return FeederReply.TimeSet
         if (text.startsWith("OK LIMIT ")) {
             val limit = text.removePrefix("OK LIMIT ").trim().toIntOrNull() ?: return null
@@ -156,6 +174,8 @@ object FeederMessage {
             is FeederReply.ScheduleSaved -> String.format(
                 Locale.US, "Schedule sent to the feeder (%02d:%02d)", reply.hour, reply.minute
             )
+            is FeederReply.MealsSaved ->
+                if (reply.count == 0) "Meals removed from the feeder" else "${meals(reply.count)} a day sent to the feeder"
             FeederReply.TimeSet -> "Feeder clock set"
             is FeederReply.LimitSet -> "Meal limit set to ${meals(reply.mealsPerDay)} a day"
             is FeederReply.ScheduledFed -> "Scheduled meal given (${meals(reply.feedsToday)} today)"

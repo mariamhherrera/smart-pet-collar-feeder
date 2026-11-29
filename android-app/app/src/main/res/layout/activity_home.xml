@@ -331,6 +331,17 @@
                         android:layout_marginTop="6dp"
                         android:visibility="gone" />
 
+                    <!-- FD-1.3: the meal after the next one, "Then 19:30" -->
+                    <TextView
+                        android:id="@+id/textNextMealThen"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="12sp"
+                        android:textColor="@color/text_muted"
+                        android:fontFamily="@font/plus_jakarta_sans_medium"
+                        android:layout_marginTop="6dp"
+                        android:visibility="gone" />
+
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="0dp"

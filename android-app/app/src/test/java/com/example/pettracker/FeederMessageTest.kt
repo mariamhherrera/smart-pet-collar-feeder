@@ -16,6 +16,7 @@ class FeederMessageTest {
         assertEquals(FeederReply.Cooldown, FeederMessage.parse("ERR COOLDOWN"))
         assertEquals(FeederReply.DailyLimit, FeederMessage.parse("ERR DAILY LIMIT"))
         assertEquals(FeederReply.ScheduleSaved(7, 30, 2), FeederMessage.parse("OK SCHEDULE 07:30 2"))
+        assertEquals(FeederReply.MealsSaved(3), FeederMessage.parse("OK MEALS 3"))
         assertEquals(FeederReply.TimeSet, FeederMessage.parse("OK TIME"))
         assertEquals(FeederReply.ScheduledFed(2), FeederMessage.parse("SCHEDULED OK FED 2"))
         assertEquals(FeederReply.ScheduledSkipped, FeederMessage.parse("SCHEDULED ERR DAILY LIMIT"))
@@ -56,6 +57,10 @@ class FeederMessageTest {
         assertEquals("FEED,3", FeederMessage.feedCommand(3))
         assertEquals("SCHEDULE,07:30,2", FeederMessage.scheduleCommand(7, 30, 2))
         assertEquals("SCHEDULE,21:05,1", FeederMessage.scheduleCommand(21, 5, 1))
+        // FD-1.3: all the meals in one command
+        assertEquals("MEALS,08:00,1;19:30,2", FeederMessage.mealsCommand(
+            listOf(com.example.pettracker.feeder.MealPlan.Meal(19, 30, 2), com.example.pettracker.feeder.MealPlan.Meal(8, 0, 1))))
+        assertEquals("MEALS,NONE", FeederMessage.mealsCommand(emptyList()))
         assertEquals("TIME,09:04:03", FeederMessage.timeCommand(9, 4, 3))
         assertEquals(true, FeederMessage.timeCommandNow().matches(Regex("TIME,\\d\\d:\\d\\d:\\d\\d")))
     }

@@ -347,8 +347,8 @@ class HomeActivity : Activity() {
         }
         val online = System.currentTimeMillis() - lastCollarReadingTime < 30_000L
         val status = if (online) "Online" else "Offline since " + clock(lastCollarReadingTime)
-        // COM-5.2: battery % next to the status, same number as the Collar page
-        val battery = lastBattery?.let { " · Battery $it%" } ?: ""
+        // COM-5.2: battery % under the status, same number as the Collar page
+        val battery = lastBattery?.let { "\nBattery $it%" } ?: ""
         textConnection.text = status + battery
         textConnection.setTextColor(if (online) 0xFF15803D.toInt() else 0xFFDC2626.toInt())
     }
@@ -466,7 +466,7 @@ class HomeActivity : Activity() {
             .removePrefix("Hi, ").removeSuffix("!").takeIf { it != "Add your pet" } ?: "Your pet"
         if (outside && settings.safeZoneAlerts) alerts.add("$petName left the safe zone. Check the Collar page.")
         if (lastCollarReadingTime > 0 && System.currentTimeMillis() - lastCollarReadingTime > 30_000L)
-            alerts.add("The collar is offline since " + clock(lastCollarReadingTime) + ".")
+            alerts.add("The collar is offline since " + clock(lastCollarReadingTime).removeSuffix(".") + ".")
         val alertBox = findViewById<TextView>(R.id.textAlert)
         alertBox.text = alerts.joinToString("\n")
         alertBox.visibility = if (alerts.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE

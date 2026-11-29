@@ -1,5 +1,9 @@
 package com.example.pettracker
 
+import java.util.Calendar
+import java.util.TimeZone
+import kotlin.math.abs
+
 /**
  * FD-7.1: decides which meals in Firebase (feeder/feedings) need a "meal failed" notification.
  * Kept apart from Android so it can be unit tested.
@@ -56,6 +60,55 @@ object MealAlerts {
             val source = if (row["source"]?.toString() == "scheduled") "scheduled" else "Feed Now"
             Alert(id, "Meal not given", "The $source $portion meal failed. $text Try Feed Now.")
         }
+
+    // ---------- SIM-2 fix: scheduled meal with no answer from the feeder ----------
+
+    /** How long to wait for the feeder's answer before saying the scheduled meal was not given. */
+    const val NO_REPLY_MS = 15 * 60_000L
+
+    /** A feeder answer this close to the meal time is the answer for that meal. */
+    private const val NEAR_MS = 60 * 60_000L
+
+    /** When today's scheduled meal is (or was) due, in the phone's time zone. */
+    @JvmStatic
+    @JvmOverloads
+    fun todaysMealTime(hour: Int, minute: Int, now: Long, zone: TimeZone = TimeZone.getDefault()): Long =
+        Calendar.getInstance(zone).apply {
+            timeInMillis = now
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+
+    /**
+     * SIM-2 found that a scheduled meal gets no alert when the feeder is off at that minute:
+     * the feeder never writes a result, so [newAlerts] has nothing to announce.
+     * This gives one alert when [NO_REPLY_MS] has passed since [due] and no scheduled meal
+     * near [due] was marked fed or failed.
+     *
+     * [scheduleSavedAt]: when the schedule was last saved. If it was saved after [due],
+     * the first meal is tomorrow, so nothing was missed today.
+     * Like [newAlerts], only recent misses are announced.
+     */
+    @JvmStatic
+    fun missedScheduleAlert(
+        due: Long, scheduleSavedAt: Long, rows: List<Pair<String, Map<String, Any?>>>,
+        alreadyShown: Set<String>, now: Long
+    ): Alert? {
+        val id = "noreply_$due"
+        if (id in alreadyShown) return null
+        if (scheduleSavedAt >= due) return null
+        if (now < due + NO_REPLY_MS || now - due > NO_REPLY_MS + RECENT_MS) return null
+        val answered = rows.any { (_, row) ->
+            val status = row["status"]?.toString()?.lowercase() ?: return@any false
+            val time = (row["time"] as? Number)?.toLong() ?: return@any false
+            row["source"]?.toString() == "scheduled" && status != "scheduled" && abs(time - due) <= NEAR_MS
+        }
+        if (answered) return null
+        return Alert(id, "Meal not given",
+            "The scheduled meal got no answer from the feeder. It may be off or unplugged. Check the feeder, then try Feed Now.")
+    }
 
     /** Keeps the remembered ids from growing forever: only the newest [max] are kept. */
     @JvmStatic

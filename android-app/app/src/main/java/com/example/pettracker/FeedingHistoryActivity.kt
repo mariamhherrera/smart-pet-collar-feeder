@@ -103,7 +103,7 @@ class FeedingHistoryActivity : Activity() {
         left.orientation = LinearLayout.VERTICAL
         left.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         val time = TextView(this)
-        time.text = android.text.format.DateFormat.getTimeFormat(this).format(Date(meal.time))
+        time.text = TimeText.format(Date(meal.time))
         time.textSize = 16f
         time.setTypeface(time.typeface, Typeface.BOLD)
         time.setTextColor(getColor(R.color.text_primary))

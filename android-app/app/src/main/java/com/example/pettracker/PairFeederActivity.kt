@@ -202,7 +202,7 @@ class PairFeederActivity : Activity() {
             status.setTextColor(getColor(R.color.primary))
         } else {
             status.text = if (seenAt > 0) "Offline · last seen " +
-                android.text.format.DateFormat.getTimeFormat(this).format(Date(seenAt))
+                TimeText.format(Date(seenAt))
             else "Waiting for the feeder"
             status.setTextColor(getColor(R.color.text_secondary))
         }

@@ -297,7 +297,7 @@ class HomeActivity : Activity() {
         val time = Calendar.getInstance()
         time.set(Calendar.HOUR_OF_DAY, schedule.hour)
         time.set(Calendar.MINUTE, schedule.minute)
-        textNextMeal.text = android.text.format.DateFormat.getTimeFormat(this).format(time.time)
+        textNextMeal.text = TimeText.format(time.time)
         textNextPortion.text = portionName(schedule.portion) + " portion"
     }
 
@@ -372,9 +372,9 @@ class HomeActivity : Activity() {
         else -> portion.toString()
     }
 
-    /** "4:05 PM" for today, or "Nov 10, 2026, 4:05 PM" for another day. */
+    /** "16:05" for today, or "Nov 10, 2026, 16:05" for another day (always 24-hour). */
     private fun clock(time: Long): String {
-        val timeText = android.text.format.DateFormat.getTimeFormat(this).format(Date(time))
+        val timeText = TimeText.format(Date(time))
         return if (MealLimit.startOfDay(time) == MealLimit.startOfDay(System.currentTimeMillis())) timeText
         else DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(time)) + ", " + timeText
     }

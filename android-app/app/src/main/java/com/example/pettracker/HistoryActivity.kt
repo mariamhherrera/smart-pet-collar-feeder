@@ -196,7 +196,7 @@ class HistoryActivity : Activity() {
     /** Line graph for the selected day: movement. */
     private fun showDayOfReadings(all: List<CollarReading>) {
         val readings = all.sortedBy { it.timeMillis }
-        val clock = android.text.format.DateFormat.getTimeFormat(this)
+        val clock = TimeText.formatter()   // always 24-hour
 
         // Movement: 0 g when still, higher when moving
         val movement = findViewById<SimpleChartView>(R.id.chartMovement)

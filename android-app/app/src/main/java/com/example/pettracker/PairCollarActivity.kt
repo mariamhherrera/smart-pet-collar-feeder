@@ -200,7 +200,7 @@ class PairCollarActivity : Activity() {
             status.setTextColor(getColor(R.color.primary))
         } else {
             status.text = if (time > 0) "Offline · last seen " +
-                android.text.format.DateFormat.getTimeFormat(this).format(Date(time))
+                TimeText.format(Date(time))
             else "Waiting for data from the collar"
             status.setTextColor(getColor(R.color.text_secondary))
         }

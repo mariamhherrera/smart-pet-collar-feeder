@@ -11,7 +11,8 @@ data class PetProfile(
     val breed: String,
     val weight: Double,
     val age: Double,
-    val health: String
+    val health: String,
+    val neutered: Boolean = false   // ABF-1.2: needed by the calorie formula (ABF-1.1)
 )
 
 class DatabaseHelper(context: Context) :
@@ -19,7 +20,7 @@ class DatabaseHelper(context: Context) :
         context,
         "pettracker_firebase_profiles.db",
         null,
-        1
+        2   // version 2: ABF-1.2 adds the neutered column
     ) {
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -33,7 +34,8 @@ class DatabaseHelper(context: Context) :
                 breed TEXT NOT NULL,
                 weight REAL NOT NULL,
                 age REAL NOT NULL,
-                health TEXT NOT NULL
+                health TEXT NOT NULL,
+                neutered INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
         )
@@ -44,7 +46,10 @@ class DatabaseHelper(context: Context) :
         oldVersion: Int,
         newVersion: Int
     ) {
-        // Future database upgrades
+        // ABF-1.2: phones that already have a profile get the new column, set to "not neutered"
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE pet_profiles ADD COLUMN neutered INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     fun savePetProfile(
@@ -60,6 +65,7 @@ class DatabaseHelper(context: Context) :
             put("weight", profile.weight)
             put("age", profile.age)
             put("health", profile.health)
+            put("neutered", if (profile.neutered) 1 else 0)
         }
 
         return writableDatabase.insertWithOnConflict(
@@ -104,9 +110,11 @@ class DatabaseHelper(context: Context) :
                 ),
                 health = cursor.getString(
                     cursor.getColumnIndexOrThrow("health")
-                )
+                ),
+                neutered = cursor.getInt(
+                    cursor.getColumnIndexOrThrow("neutered")
+                ) == 1
             )
         }
     }
 }
-

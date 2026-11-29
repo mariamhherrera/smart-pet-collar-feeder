@@ -137,6 +137,16 @@
                         android:layout_marginStart="6dp"/>
                 </LinearLayout>
 
+                <!-- ABF-1.2: the calorie formula (ABF-1.1) uses a different factor for neutered pets -->
+                <CheckBox
+                    android:id="@+id/checkNeutered"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="Neutered / spayed"
+                    android:textColor="@color/text_primary"
+                    android:layout_marginBottom="10dp"/>
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

@@ -30,6 +30,16 @@ class PetProfileStorageTest {
     }
 
     @Test
+    fun neuteredIsStillThereAfterReopening() {   // ABF-1.2: Done when
+        val profile = PetProfile("Rex", "Dog", "Lab", 30.0, 4.0, "None", neutered = true)
+        DatabaseHelper(context).savePetProfile("test-user-neutered", profile)
+
+        val loaded = DatabaseHelper(context).getPetProfile("test-user-neutered")
+
+        assertEquals(true, loaded!!.neutered)
+    }
+
+    @Test
     fun savingAgainUpdatesTheProfile() {
         val first = PetProfile("Milo", "Dog", "Pug", 7.0, 2.0, "None")
         val updated = PetProfile("Milo", "Dog", "Pug", 7.5, 2.5, "Allergies")

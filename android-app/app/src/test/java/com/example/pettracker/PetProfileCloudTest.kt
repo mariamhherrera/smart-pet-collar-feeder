@@ -23,6 +23,19 @@ class PetProfileCloudTest {
     }
 
     @Test
+    fun neuteredComesBackTheSame() {   // ABF-1.2
+        val neutered = max.copy(neutered = true)
+        assertEquals(neutered, PetProfileCloud.fromMap(PetProfileCloud.toMap(neutered)))
+    }
+
+    @Test
+    fun profileSavedBeforeAbf12IsNotNeutered() {   // ABF-1.2: old profiles have no "neutered"
+        val old = mapOf("name" to "Max", "species" to "Dog", "breed" to "Beagle",
+            "weight" to 12.5, "age" to 3.0, "health" to "None")
+        assertEquals(false, PetProfileCloud.fromMap(old)!!.neutered)
+    }
+
+    @Test
     fun nothingOnlineMeansNoProfile() {
         assertNull(PetProfileCloud.fromMap(null))
         assertNull(PetProfileCloud.fromMap(mapOf("breed" to "Beagle")))  // no name

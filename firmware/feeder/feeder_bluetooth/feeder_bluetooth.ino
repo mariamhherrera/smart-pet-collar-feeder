@@ -249,33 +249,41 @@ String tryToFeed(int portion, bool useCooldown) {
     return "ERR DAILY LIMIT";
   }
 
-  // FD-3: weigh the bowl before opening the plate, so we can measure what falls
-  float beforeG = 0;
-  bool haveScale = bowlScale.is_ready();
-  if (haveScale) beforeG = bowlScale.get_units(5);
+   // SIM-2: no scale = we can't check the meal, so don't feed at all.
+  // Nothing comes out and it doesn't count for the daily limit.
+  if (!bowlScale.is_ready()) {
+    lastDispensedGrams = 0;
+    return "ERR NO SCALE";
+  }
+  float beforeG = bowlScale.get_units(5);
 
   feedOnce(portion);    
 
    // FD-3: wait for the kibble to stop bouncing, then weigh again.
   // Difference = grams dispensed. If it's tiny, the meal failed (jam or empty hopper).
-  if (haveScale) {
-    delay(SETTLE_MS);
-    float afterG = bowlScale.get_units(10);
-    lastDispensedGrams = afterG - beforeG;
-    currentBowlGrams = afterG;
-    Serial.printf("FD-3: before=%.1f g, after=%.1f g, dispensed=%.1f g\n",
-                  beforeG, afterG, lastDispensedGrams);
+  delay(SETTLE_MS);
+  float afterG = bowlScale.get_units(10);
+  lastDispensedGrams = afterG - beforeG;
+  currentBowlGrams = afterG;
+  Serial.printf("FD-3: before=%.1f g, after=%.1f g, dispensed=%.1f g\n",
+                beforeG, afterG, lastDispensedGrams);
 
-    if (lastDispensedGrams < MIN_DISPENSED_G) {
-      return "ERR NO FOOD";   // the hopper may be empty or the plate is jammed
-    }
-  } else {
+  if (lastDispensedGrams < MIN_DISPENSED_G) {
+    return "ERR NO FOOD";   // the hopper may be empty or the plate is jammed
+  }
+  }  } else {
     lastDispensedGrams = 0;
   }
 
   lastFeedTime = millis();
   hasFedBefore = true;
   feedsToday++;
+
+  // SIM-2: without the scale we can't check that food came out, so don't say OK.
+  // The meal still counts for the daily limit, in case food did fall.
+  if (!haveScale) {
+    return "ERR NO SCALE";
+  }
   return "OK FED " + String(feedsToday);
 }
 // Saves the schedule in flash and in the variables.

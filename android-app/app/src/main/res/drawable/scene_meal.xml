@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Next meal box: a bowl full of kibble, a bone and a little heart.
+     Drawn for a 172 x 120 box; the Home page crops it to fit (centerCrop). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="172dp"
+    android:height="120dp"
+    android:viewportWidth="172"
+    android:viewportHeight="120">
+  <path android:fillColor="#FFFBEB" android:pathData="M0,0h172v120h-172z"/>
+  <group android:translateY="-12">
+      <path android:fillColor="#FEF3C7" android:pathData="M118,30a34,34 0,1 0,68,0a34,34 0,1 0,-68,0z"/>
+      <path android:fillColor="#FDE68A" android:fillAlpha="0.6" android:pathData="M0,114h172v18h-172z"/>
+      <path android:strokeColor="#FCD34D" android:strokeWidth="1" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeAlpha="0.7" android:pathData="M20,114v18M44,114v18M68,114v18M92,114v18M116,114v18M140,114v18M164,114v18"/>
+      <path android:fillColor="#FDBA74" android:pathData="M114,102a20,7 0,1 0,40,0a20,7 0,1 0,-40,0z"/>
+      <path android:fillColor="#B45309" android:pathData="M122.8,100a3.2,3.2 0,1 0,6.4,0a3.2,3.2 0,1 0,-6.4,0zM136.8,100a3.2,3.2 0,1 0,6.4,0a3.2,3.2 0,1 0,-6.4,0zM127,95a3,3 0,1 0,6,0a3,3 0,1 0,-6,0z"/>
+      <path android:fillColor="#92400E" android:pathData="M129.8,98a3.2,3.2 0,1 0,6.4,0a3.2,3.2 0,1 0,-6.4,0zM134,94.5a3,3 0,1 0,6,0a3,3 0,1 0,-6,0z"/>
+      <path android:fillColor="#FB923C" android:pathData="M112,102h44l-5,13h-34z"/>
+      <path android:strokeColor="#EA580C" android:strokeWidth="2.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M112,102h44"/>
+      <path android:strokeColor="#FFFFFF" android:strokeWidth="1.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeAlpha="0.8" android:pathData="M124,109c3,-2 6,2 10,0s7,-2 10,0"/>
+      <group android:translateX="88" android:translateY="108" android:rotation="-18">
+      <path android:fillColor="#FFFFFF" android:pathData="M-7.8,-2.2h15.6a2.2,2.2 0,0 1,2.2,2.2v0.0a2.2,2.2 0,0 1,-2.2,2.2h-15.6a2.2,2.2 0,0 1,-2.2,-2.2v-0.0a2.2,2.2 0,0 1,2.2,-2.2zM-13,-2.6a3,3 0,1 0,6,0a3,3 0,1 0,-6,0zM-13,2.6a3,3 0,1 0,6,0a3,3 0,1 0,-6,0zM7,-2.6a3,3 0,1 0,6,0a3,3 0,1 0,-6,0zM7,2.6a3,3 0,1 0,6,0a3,3 0,1 0,-6,0z"/>
+      </group>
+      <path android:fillColor="#FCA5A5" android:pathData="M134,84c-2,-3 1,-6 3,-4c2,-2 5,1 3,4l-3,3z"/>
+  </group>
+</vector>

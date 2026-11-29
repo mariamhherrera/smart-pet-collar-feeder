@@ -6,7 +6,9 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.RadioGroup
 import android.widget.TextView
 import com.example.pettracker.bluetooth.BluetoothLink
@@ -80,6 +82,15 @@ class HomeActivity : Activity() {
 
         setContentView(R.layout.activity_home)
         PetNotifications.askPermission(this) // COM-6.1: Android 13+ asks once for notifications
+
+        // Location and Next meal boxes: cut the scene drawings to the round corners
+        findViewById<View>(R.id.cardLocation).clipToOutline = true
+        findViewById<View>(R.id.cardNextMeal).clipToOutline = true
+
+        // Pencil on the Next meal box: opens the meal schedule
+        findViewById<View>(R.id.buttonSchedule).setOnClickListener {
+            startActivity(Intent(this, ScheduleActivity::class.java))
+        }
 
         textConnection = findViewById(R.id.textConnection)
         textActivity = findViewById(R.id.textActivity)
@@ -243,6 +254,10 @@ class HomeActivity : Activity() {
     }
 
     private companion object {
+        private const val LOOK_PLAIN = 0   // Location box: white, no scene
+        private const val LOOK_HOME = 1    // cozy house
+        private const val LOOK_AWAY = 2    // nature
+
         const val FEED_LOCK_MS = 3_000L
         const val FEEDINGS_TO_LOAD = 20
     }
@@ -420,29 +435,26 @@ class HomeActivity : Activity() {
      */
     private fun showLocationAndAlerts() {
         val settings = SettingsStorage(this)
-        val place = findViewById<TextView>(R.id.textHomeLocation)
         val note = findViewById<TextView>(R.id.textHomeLocationNote)
         val spot = lastLocation
         var outside = false
 
         when (SafeZone.status(spot, settings.homeLatitude, settings.homeLongitude, settings.safeRadius)) {
             SafeZone.Status.NO_GPS -> {
-                place.text = "No GPS signal"
-                place.setTextColor(getColor(R.color.text_primary))
-                note.text = "GPS works outside or near a window"
+                showLocationLook(LOOK_PLAIN, "No GPS signal")
+                note.text = "Go outside or near a window"
             }
             SafeZone.Status.NO_HOME -> {
                 // COL-9.4: "Found" only when the collar really sent a position (same as the Collar page)
-                place.text = if (spot != null) "Found" else "No GPS signal"
-                place.setTextColor(getColor(R.color.text_primary))
-                note.text = if (spot != null) "Set home in Settings" else "GPS works outside or near a window"
+                showLocationLook(LOOK_PLAIN, if (spot != null) "Found" else "No GPS signal")
+                note.text = if (spot != null) "Set home in Settings" else "Go outside or near a window"
             }
             else -> {
                 val meters = SafeZone.distanceMeters(settings.homeLatitude!!, settings.homeLongitude!!,
                     spot!!.latitude!!, spot.longitude!!)
                 outside = meters > settings.safeRadius
-                place.text = if (outside) "Away" else "At home"
-                place.setTextColor(if (outside) 0xFFDC2626.toInt() else 0xFF15803D.toInt())
+                if (outside) showLocationLook(LOOK_AWAY, "Out exploring")
+                else showLocationLook(LOOK_HOME, "Home, safe")
                 note.text = SafeZone.formatDistance(meters) + " from home"
             }
         }
@@ -457,6 +469,41 @@ class HomeActivity : Activity() {
         val alertBox = findViewById<TextView>(R.id.textAlert)
         alertBox.text = alerts.joinToString("\n")
         alertBox.visibility = if (alerts.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+    }
+
+    /**
+     * The Location box's look: the scene behind it, its border, and the pill's icon, words and colour.
+     * LOOK_HOME = cozy house + "Home, safe" in green, LOOK_AWAY = nature + "Out exploring" in rose,
+     * LOOK_PLAIN = white box (no GPS yet, or home not set).
+     */
+    private fun showLocationLook(look: Int, words: String) {
+        val box = findViewById<View>(R.id.cardLocation)
+        val scene = findViewById<ImageView>(R.id.imageLocationScene)
+        val icon = findViewById<ImageView>(R.id.iconLocationPill)
+        val place = findViewById<TextView>(R.id.textHomeLocation)
+
+        val color = when (look) {
+            LOOK_HOME -> 0xFF15803D.toInt()   // green
+            LOOK_AWAY -> 0xFFBE123C.toInt()   // rose
+            else -> getColor(R.color.text_primary)
+        }
+        place.text = words
+        place.setTextColor(color)
+        icon.setColorFilter(color)
+        icon.setImageResource(when (look) {
+            LOOK_HOME -> R.drawable.ic_home
+            LOOK_AWAY -> R.drawable.ic_pets
+            else -> R.drawable.ic_location_on
+        })
+
+        scene.visibility = if (look == LOOK_PLAIN) View.GONE else View.VISIBLE
+        if (look == LOOK_HOME) scene.setImageResource(R.drawable.scene_home)
+        if (look == LOOK_AWAY) scene.setImageResource(R.drawable.scene_nature)
+        box.foreground = getDrawable(when (look) {
+            LOOK_HOME -> R.drawable.fg_scene_border_home
+            LOOK_AWAY -> R.drawable.fg_scene_border_nature
+            else -> R.drawable.fg_scene_border_plain
+        })
     }
 
     private fun detachCloudListeners() {

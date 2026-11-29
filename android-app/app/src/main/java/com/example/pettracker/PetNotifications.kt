@@ -26,6 +26,8 @@ object PetNotifications {
     /** One id per kind of alert: a new alert of the same kind replaces the old one. */
     const val ID_SAFE_ZONE = 1001
     const val ID_FAILED_MEAL = 1002 // FD-7.1
+    const val ID_LOW_BATTERY = 1003 // COM-6.2
+    const val ID_OFFLINE = 1004     // COM-6.2
 
     /** Android 13 and newer ask the owner once. Called from Home, the first page after login. */
     fun askPermission(activity: Activity) {

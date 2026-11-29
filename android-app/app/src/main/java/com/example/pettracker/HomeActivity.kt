@@ -378,6 +378,7 @@ class HomeActivity : Activity() {
         val cloud = PetCloudRepository(uid, collarId)
         this.cloud = cloud
         SafeZoneWatcher.start(this, uid, collarId) // COL-13.1: notification when the pet leaves the safe zone
+        CollarAlertWatcher.start(this, uid, collarId) // COM-6.2: low battery and offline notifications
 
         if (collarId == null) {
             showCollarOnline()

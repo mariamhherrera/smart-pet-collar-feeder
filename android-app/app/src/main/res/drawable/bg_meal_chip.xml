@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FD-1.3: one saved meal ("08:00 S ×") on the Feeder page -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/tile" />
+    <corners android:radius="20dp" />
+</shape>

@@ -31,12 +31,17 @@ import com.example.pettracker.bluetooth.FeederConnection;
 import com.example.pettracker.bluetooth.FeederMessage;
 import com.example.pettracker.bluetooth.FeederReply;
 import org.jetbrains.annotations.NotNull;
+import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import kotlin.Unit;
 import android.view.View;
+import android.widget.LinearLayout;
 
-/**FD-1.1: Screen where the owner picks the feeding time and portion.
+/**FD-1.1: Screen where the owner picks the feeding times and portions.
+ * FD-1.3: up to 6 meals a day. Pick a time and a portion, tap Add meal for each one, then Save schedule.
  */
 public class ScheduleActivity extends Activity {
 
@@ -51,6 +56,8 @@ public class ScheduleActivity extends Activity {
     private RadioGroup portionGroup;
     private TextView currentScheduleText;
     private ScheduleStorage storage;
+    private LinearLayout mealList;                         // FD-1.3: the meal chips
+    private List<MealPlan.Meal> meals = new ArrayList<>(); // the meals on screen (saved or not yet)
     private RadioGroup feedNowPortionGroup;
     private FeederConnection feeder;   // FD-1.3: Bluetooth connection to the feeder
     private TextView feederStatusText;
@@ -89,7 +96,10 @@ public class ScheduleActivity extends Activity {
         timePicker.setIs24HourView(true);
         storage = new ScheduleStorage(this);
 
+        mealList = findViewById(R.id.mealList);
+
         loadSavedSchedule();
+        findViewById(R.id.addMealButton).setOnClickListener(v -> onAddMealClicked());
         saveButton.setOnClickListener(v -> onSaveClicked());
         // FD-2.1: Feed now
         feedNowPortionGroup = findViewById(R.id.feedNowPortionGroup);
@@ -155,6 +165,7 @@ public class ScheduleActivity extends Activity {
         super.onResume();
         feeder.start();
         showPairing();   // COM-7
+        showMeals();     // FD-1.3: the next meal may have changed since the page was opened
         ticker.post(tick);
         // COM-3.3: once on Wi-Fi, the feeder writes its food level to Firebase every 30 s
         String uid = FirebaseAuth.getInstance().getUid();
@@ -197,17 +208,14 @@ public class ScheduleActivity extends Activity {
         feeder.close();
     }
 
-    /**FD-1.3: Gives the feeder the current time and the saved schedule.
+    /**FD-1.3: Gives the feeder the current time and the saved meals.
      * Called every time the feeder connects, so they are right even after it restarted.
      */
     private void sendTimeAndSchedule() {
         feeder.send(FeederMessage.timeCommandNow());
         // UI-8.3: the meal limit from Settings, so the feeder also skips scheduled meals past it
         feeder.send(FeederMessage.limitCommand(new SettingsStorage(this).getMealLimit()));
-        if (storage.hasSchedule()) {
-            feeder.send(FeederMessage.scheduleCommand(
-                    storage.getHour(), storage.getMinute(), storage.getPortion()));
-        }
+        feeder.send(FeederMessage.mealsCommand(storage.getMeals()));
     }
 
     /** FD-4.3: "Check food level" asks the feeder over Bluetooth. */
@@ -475,28 +483,85 @@ public class ScheduleActivity extends Activity {
         feederStatusText.setTextColor(connected ? getColor(R.color.good) : getColor(R.color.text_secondary));
     }
 
-    /**FD-1.2: If a schedule was saved before, show it on the screen.
+    /**FD-1.2: If meals were saved before, show them on the screen.
      */
     private void loadSavedSchedule() {
-        if (!storage.hasSchedule()) {
+        meals = new ArrayList<>(storage.getMeals());
+        showMeals();
+    }
+
+    /** FD-1.3: + Add meal adds the picked time and portion to the list (not saved yet). */
+    private void onAddMealClicked() {
+        MealPlan.Meal meal = new MealPlan.Meal(timePicker.getHour(), timePicker.getMinute(), getSelectedPortion());
+        MealPlan.AddResult result = MealPlan.add(meals, meal, new SettingsStorage(this).getMealLimit());
+        if (result.getError() != null) {
+            Toast.makeText(this, result.getError(), Toast.LENGTH_LONG).show();
             return;
         }
-        timePicker.setHour(storage.getHour());
-        timePicker.setMinute(storage.getMinute());
-        setSelectedPortion(storage.getPortion());
-        showCurrentSchedule(storage.getHour(), storage.getMinute(), storage.getPortion());
+        meals = new ArrayList<>(result.getMeals());
+        showMeals();
+    }
+
+    /** FD-1.3: the meals as chips, 3 per row ("08:00 S ×"). The next meal is light teal. */
+    private void showMeals() {
+        mealList.removeAllViews();
+        Calendar now = Calendar.getInstance();
+        MealPlan.Upcoming next = MealPlan.next(meals, now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE));
+
+        LinearLayout row = null;
+        for (int i = 0; i < meals.size(); i++) {
+            if (i % 3 == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                params.topMargin = (int) (10 * getResources().getDisplayMetrics().density);
+                row.setLayoutParams(params);
+                row.setWeightSum(3);   // a row with 1 or 2 meals keeps the same chip size
+                mealList.addView(row);
+            }
+            MealPlan.Meal meal = meals.get(i);
+            View chip = getLayoutInflater().inflate(R.layout.item_meal_chip, row, false);
+            ((TextView) chip.findViewById(R.id.mealTime)).setText(meal.getTimeText());
+            ((TextView) chip.findViewById(R.id.mealPortion)).setText(MealPlan.portionLetter(meal.getPortion()));
+            if (next != null && next.getMeal().equals(meal)) chip.setBackgroundResource(R.drawable.bg_meal_chip_next);
+            chip.setContentDescription(meal.getTimeText() + ", " + MealPlan.portionName(meal.getPortion()) + " portion");
+            View remove = chip.findViewById(R.id.mealRemove);
+            remove.setContentDescription("Remove the " + meal.getTimeText() + " meal");
+            final int index = i;
+            remove.setOnClickListener(v -> {
+                meals = new ArrayList<>(MealPlan.remove(meals, index));
+                showMeals();
+            });
+            row.addView(chip);
+        }
+
+        // "No meals yet" in the middle, or "3 of 4 meals a day" under the chips
+        boolean saved = MealPlan.toText(meals).equals(MealPlan.toText(storage.getMeals()));
+        if (meals.isEmpty()) {
+            currentScheduleText.setText(saved ? "No meals yet" : "No meals · tap Save schedule to remove them all");
+            currentScheduleText.setGravity(android.view.Gravity.CENTER);
+            currentScheduleText.setTextColor(getColor(R.color.text_muted));
+        } else {
+            String count = MealPlan.countText(meals.size(), new SettingsStorage(this).getMealLimit());
+            currentScheduleText.setText(saved ? count : count + " · not saved yet");
+            currentScheduleText.setGravity(android.view.Gravity.START);
+            currentScheduleText.setTextColor(getColor(R.color.text_secondary));
+        }
     }
 
     /**
-     Reads the choice, saves it and confirms it.
+     Saves the meals on the phone and in Firebase (the feeder follows Firebase).
      */
     private void onSaveClicked() {
-        int hour = timePicker.getHour();
-        int minute = timePicker.getMinute();
-        int portion = getSelectedPortion();
-
-        storage.save(hour, minute, portion);
-        showCurrentSchedule(hour, minute, portion);
+        // First time: a time was picked but Add meal was not tapped. Save that one meal.
+        if (meals.isEmpty() && !storage.hasSchedule()) {
+            onAddMealClicked();
+            if (meals.isEmpty()) return;
+        }
+        List<MealPlan.Meal> toSave = new ArrayList<>(meals);
+        storage.saveMeals(toSave);
+        showMeals();
 
         String uid = FirebaseAuth.getInstance().getUid();
         if (uid == null) {
@@ -510,7 +575,7 @@ public class ScheduleActivity extends Activity {
             return;
         }
 
-        new PetCloudRepository(uid).saveSchedule(hour, minute, portion, (id, error) -> {
+        new PetCloudRepository(uid).saveSchedule(toSave, (id, error) -> {
             runOnUiThread(() -> {
                 if (error == null) {
                     bluetoothScheduleBackupRequired = false;
@@ -529,16 +594,6 @@ public class ScheduleActivity extends Activity {
         });
     }
 
-    private void showCurrentSchedule(int hour, int minute, int portion) {
-        currentScheduleText.setText(String.format(Locale.getDefault(), "Saved: %s, %s portion", formatTime(hour, minute), portionName(portion)));
-    }
-
-    /**Time written as 07:30 instead of 7:30.
-     */
-    private String formatTime(int hour, int minute) {
-        return String.format(Locale.getDefault(), "%02d:%02d", hour, minute);
-    }
-
     /**Turns the selected button into 1 (small), 2 (medium) or 3 (large).
      */
     private int getSelectedPortion() {
@@ -546,14 +601,6 @@ public class ScheduleActivity extends Activity {
         if (checkedId == R.id.portionSmall) return 1;
         if (checkedId == R.id.portionLarge) return 3;
         return 2;
-    }
-
-    /**Selects the button that matches a saved portion.
-     */
-    private void setSelectedPortion(int portion) {
-        if (portion == 1) portionGroup.check(R.id.portionSmall);
-        else if (portion == 3) portionGroup.check(R.id.portionLarge);
-        else portionGroup.check(R.id.portionMedium);
     }
 
     private String portionName(int portion) {

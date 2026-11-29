@@ -31,14 +31,18 @@ The Android app ignores header/status lines and parses seven-value records, or e
 | `FEED` | `OK FED <n>` | One portion given. `<n>` is the number of feeds today (1 to 6) |
 | `FEED` | `ERR COOLDOWN` | Ignored: less than 3 seconds since the last feed (double tap) |
 | `FEED` | `ERR DAILY LIMIT` | Ignored: already 6 feeds today |
+| `MEALS,08:00,1;19:30,2` | `OK MEALS 2` | FD-1.3: saves the daily meals (up to 6, time then portion 1/2/3) |
+| `MEALS,NONE` | `OK MEALS 0` | Removes all the meals |
+| `MEALS,...` | `ERR BAD MEALS` | Wrong time or portion, two meals at the same time, or more than 6 |
+| `SCHEDULE,07:30,2` | `OK SCHEDULE 07:30 2` | One daily meal (older app versions, replaces the list) |
+| (by itself) | `SCHEDULED OK FED <n>` | A meal time came and the feeder gave it (once per meal per day) |
 | anything else | `ERR UNKNOWN <message>` | Command not recognized |
 
 Notes:
 - The cooldown (3 s) and daily limit (6) are set at the top of the firmware
   (`COOLDOWN_MS`, `MAX_FEEDS_PER_DAY`).
 - Until the feeder knows the real time, a "day" starts when it is turned on.
-- Planned for FD-1.3 (not implemented yet): `SCHEDULE,<HH:MM>,<portion>`, for example
-  `SCHEDULE,07:30,2`.
+- Over Wi-Fi the meals come from Firebase instead (`feeder/schedule/meals`), in the same order.
 
 Do not change the collar telemetry record without coordinating a protocol version
 with all teams.

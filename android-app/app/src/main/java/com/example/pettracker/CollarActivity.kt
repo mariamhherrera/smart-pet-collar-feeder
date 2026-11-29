@@ -363,9 +363,9 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
             return
         }
         val online = CollarPairing.isOnline(lastReadingTime, System.currentTimeMillis())
-        textStatus.text = if (online) "Online · $collarId" else "Offline since " +
+        textStatus.text = if (online) "Online\n$collarId" else "Offline since " +
             android.text.format.DateFormat.getTimeFormat(this).format(Date(lastReadingTime)) +
-            " · last activity shown"
+            "\nShowing its last activity"
         textStatus.setTextColor(if (online) 0xFF15803D.toInt() else 0xFFDC2626.toInt())
     }
 

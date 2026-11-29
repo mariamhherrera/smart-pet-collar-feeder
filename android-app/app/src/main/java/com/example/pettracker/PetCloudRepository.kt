@@ -59,17 +59,16 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
                        onValue: (Map<String, Map<*, *>>) -> Unit, onError: (String) -> Unit) {
         val id = collarId ?: run { onValue(emptyMap()); return }
         root.child("collarDays").child(id).orderByKey().startAt(fromDay).endAt(toDay)
-            .addListenerForSingleValueEvent(object : ValueEventListener {
-                override fun onDataChange(snapshot: DataSnapshot) {
-                    val days = mutableMapOf<String, Map<*, *>>()
-                    for (day in snapshot.children) {
-                        val row = day.value as? Map<*, *> ?: continue
-                        days[day.key ?: continue] = row
-                    }
-                    onValue(days)
+            .get()   // asks Firebase, not the copy saved on the phone
+            .addOnSuccessListener { snapshot ->
+                val days = mutableMapOf<String, Map<*, *>>()
+                for (day in snapshot.children) {
+                    val row = day.value as? Map<*, *> ?: continue
+                    days[day.key ?: continue] = row
                 }
-                override fun onCancelled(error: DatabaseError) { onError(error.message) }
-            })
+                onValue(days)
+            }
+            .addOnFailureListener { e -> onError(e.message ?: "Could not load sleep data") }
     }
 
     /** COL-6: reads the newest collar reading once (used by "Set home" in Settings). */

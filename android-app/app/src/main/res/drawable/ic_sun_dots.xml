@@ -1,0 +1,24 @@
+<!-- Sun with dot rays (Naps tile) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <!-- middle circle -->
+  <path
+      android:strokeColor="@android:color/white"
+      android:strokeWidth="1.8"
+      android:fillColor="#00000000"
+      android:pathData="M12,8.5a3.5,3.5 0,1 1,0 7a3.5,3.5 0,1 1,0 -7z"/>
+  <!-- 8 dots around it -->
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M12,2.2a1.1,1.1 0,1 1,0 2.2a1.1,1.1 0,1 1,0 -2.2z
+        M12,19.6a1.1,1.1 0,1 1,0 2.2a1.1,1.1 0,1 1,0 -2.2z
+        M2.2,12a1.1,1.1 0,1 1,2.2 0a1.1,1.1 0,1 1,-2.2 0z
+        M19.6,12a1.1,1.1 0,1 1,2.2 0a1.1,1.1 0,1 1,-2.2 0z
+        M5.07,5.07a1.1,1.1 0,1 1,1.56 1.56a1.1,1.1 0,1 1,-1.56 -1.56z
+        M17.37,17.37a1.1,1.1 0,1 1,1.56 1.56a1.1,1.1 0,1 1,-1.56 -1.56z
+        M17.37,5.07a1.1,1.1 0,1 1,1.56 1.56a1.1,1.1 0,1 1,-1.56 -1.56z
+        M5.07,17.37a1.1,1.1 0,1 1,1.56 1.56a1.1,1.1 0,1 1,-1.56 -1.56z"/>
+</vector>

@@ -19,7 +19,7 @@ so the activity graph only covers that time until the collar saves its own histo
 | T7 | UI-5.4 | Turn on the collar (Wi-Fi). Open the Collar page. | Status turns green "Online" within 5 seconds. Live motion changes when the collar moves. | |
 | T8 | UI-5.4 | Turn off the collar, wait 30 seconds. | Status turns red "Offline since (time)". | |
 | T9 | COL-6 | With the collar off, put a test position in Firebase (`owners/(uid)/collar/latest`: `latitude`, `longitude`, and `receivedAt` = now in ms). Open the Collar page. | Location card shows "Location found", and "Open in Maps" opens the map at that spot. | |
-| T9b | COL-6 | Settings: tap "Set home to the collar's location now", pick 100 m, Save. Then change `latitude` in Firebase by 0.002 (about 220 m). | Collar page: "Outside the safe zone" in red with the distance. Home: "Away" and the alert "(pet) left the safe zone". Changing it back shows "At home". | |
+| T9b | COL-6 | Settings: tap "Set home to the collar's location now", pick 100 m, Save. Then change `latitude` in Firebase by 0.002 (about 220 m). | Collar page: "Outside the safe zone" in red with the distance. Home: "Out exploring" (nature scene) and the alert "(pet) left the safe zone". Changing it back shows "Home, safe" (house scene). | |
 | T10 | UI-6.3 | Keep the collar on with the app open for 10 minutes, then open History. | Movement graph for Today shows a line. | |
 | T10b | UI-6.1 | On History, tap the left arrow to go to yesterday, then the right arrow. | Yesterday's readings and meal count load (or "No collar readings on this day"). The right arrow stops at Today. | |
 | T11 | UI-6.3 | Give 2 meals with Feed now, open History. | Today's bar in "Meals, past week" goes up by 2. | |

@@ -34,8 +34,8 @@ class PairCollarActivity : Activity() {
         /** True right after registering: shows "Step 2 of 2". */
         const val EXTRA_SETUP = "setup"
 
-        /** If nothing is found after 45 seconds, give a hint. */
-        const val HINT_AFTER_MS = 45_000L
+        /** Stop looking for the collar after 15 seconds. */
+        const val SEARCH_TIMEOUT_MS = 15_000L
     }
 
     private val auth = FirebaseAuth.getInstance()
@@ -49,12 +49,18 @@ class PairCollarActivity : Activity() {
     private var search: Pair<Query, ValueEventListener>? = null
     private var foundWatch: Pair<Query, ValueEventListener>? = null
     private var busy = false                            // waiting for Firebase
+    private var timedOut = false                        // true after 15 s with no collar
 
     private val handler = Handler(Looper.getMainLooper())
-    private val showHint = Runnable {
+    private val searchTimeout = Runnable {
         if (foundId == null) {
-            findViewById<TextView>(R.id.textSearching).text =
-                "Still looking… Check that the collar is on and near your Wi-Fi, or type its ID below."
+            timedOut = true
+            stopSearching()
+            findViewById<View>(R.id.progressSearching).visibility = View.GONE
+            findViewById<TextView>(R.id.textSearching).text = "Search stopped"
+            findViewById<Button>(R.id.buttonPairMain).text = "Search again"
+            showError("No collar found. Make sure your collar is charged and connected " +
+                "to Wi-Fi, then tap \"Search again\" or enter the collar ID.")
         }
     }
 
@@ -77,7 +83,12 @@ class PairCollarActivity : Activity() {
 
         findViewById<Button>(R.id.buttonPairMain).setOnClickListener {
             if (busy) return@setOnClickListener
-            if (foundId == null) checkTypedId() else linkFoundCollar()
+            val typedIsEmpty = findViewById<EditText>(R.id.editCollarId).text.isBlank()
+            when {
+                foundId != null -> linkFoundCollar()
+                timedOut && typedIsEmpty -> searchAgain()
+                else -> checkTypedId()
+            }
         }
         findViewById<Button>(R.id.buttonPairSecond).setOnClickListener {
             if (busy) return@setOnClickListener
@@ -90,6 +101,22 @@ class PairCollarActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (!timedOut) startSearching()
+        foundId?.let { watchFoundCollar(it) }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        stopSearching()
+        stopWatchingFoundCollar()
+    }
+
+    // ---------- 1. Looking for the collar ----------
+
+    /** Listens for collars and starts the 15 second timer. */
+    private fun startSearching() {
+        stopSearching()
+        timedOut = false
         search = link.listenForCollars(
             onValue = { collars ->
                 runOnUiThread {
@@ -99,25 +126,28 @@ class PairCollarActivity : Activity() {
             },
             onError = { message -> runOnUiThread { showError("Firebase error: $message") } }
         )
-        foundId?.let { watchFoundCollar(it) }
-        handler.postDelayed(showHint, HINT_AFTER_MS)
+        handler.postDelayed(searchTimeout, SEARCH_TIMEOUT_MS)
     }
 
-    override fun onPause() {
-        super.onPause()
+    /** Stops listening and cancels the timer. */
+    private fun stopSearching() {
+        handler.removeCallbacks(searchTimeout)
         search?.let { (query, listener) -> query.removeEventListener(listener) }
         search = null
-        stopWatchingFoundCollar()
-        handler.removeCallbacks(showHint)
     }
 
-    // ---------- 1. Looking for the collar ----------
+    /** "Search again" after the timeout. */
+    private fun searchAgain() {
+        showSearching()
+        startSearching()
+    }
 
     private fun showSearching() {
         foundId = null
         stopWatchingFoundCollar()
         findViewById<View>(R.id.layoutSearch).visibility = View.VISIBLE
         findViewById<View>(R.id.layoutFound).visibility = View.GONE
+        findViewById<View>(R.id.progressSearching).visibility = View.VISIBLE
         findViewById<TextView>(R.id.textSearching).text = "Looking for your collar…"
         findViewById<Button>(R.id.buttonPairMain).text = "Pair collar"
         val setup = intent.getBooleanExtra(EXTRA_SETUP, false)
@@ -227,6 +257,7 @@ class PairCollarActivity : Activity() {
     private fun notMyCollar() {
         foundId?.let { skipped.add(it) }
         showSearching()
+        startSearching()     // looks again for 15 seconds
         showNewestCollar()   // maybe another collar is waiting
     }
 

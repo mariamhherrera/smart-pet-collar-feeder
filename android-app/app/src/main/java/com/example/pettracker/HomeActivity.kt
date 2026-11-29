@@ -473,7 +473,7 @@ class HomeActivity : Activity() {
 
     /**
      * The Location box's look: the scene behind it, its border, and the pill's icon, words and colour.
-     * LOOK_HOME = cozy house + "Home, safe" in green, LOOK_AWAY = nature + "Out exploring" in rose,
+     * LOOK_HOME = cozy house + green house icon + "Home, safe", LOOK_AWAY = nature + rose paw icon + "Out exploring",
      * LOOK_PLAIN = white box (no GPS yet, or home not set).
      */
     private fun showLocationLook(look: Int, words: String) {
@@ -488,8 +488,8 @@ class HomeActivity : Activity() {
             else -> getColor(R.color.text_primary)
         }
         place.text = words
-        place.setTextColor(color)
-        icon.setColorFilter(color)
+        place.setTextColor(getColor(R.color.text_primary))   // words always black, easy to read
+        icon.setColorFilter(color)                            // the icon keeps the green / rose colour
         icon.setImageResource(when (look) {
             LOOK_HOME -> R.drawable.ic_home
             LOOK_AWAY -> R.drawable.ic_pets

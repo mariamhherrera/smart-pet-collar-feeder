@@ -27,4 +27,12 @@
     <color name="resting">#0284C7</color>
     <color name="resting_light">#E0F2FE</color>
     <color name="heart_light">#FFDAD6</color>
+
+    <!-- Sleep card on the Collar page (COL-10) -->
+    <color name="sleep_night">#1B7A5E</color>      <!-- dark green: night -->
+    <color name="sleep_naps">#4DB894</color>       <!-- light green: naps -->
+    <color name="sleep_tile">#F3F9F6</color>
+    <color name="sleep_tile_border">#DCEFE6</color>
+    <color name="sleep_tile_icon">#DFF1E9</color>
+    <color name="sleep_bar_empty">#E2E8F0</color>
 </resources>

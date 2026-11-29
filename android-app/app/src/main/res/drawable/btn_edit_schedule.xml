@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pencil in a white circle: the "Edit schedule" button on the Next meal box -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/bg_circle_white" />
+    <item
+        android:drawable="@drawable/ic_edit_small"
+        android:top="7dp"
+        android:bottom="7dp"
+        android:left="7dp"
+        android:right="7dp" />
+</layer-list>

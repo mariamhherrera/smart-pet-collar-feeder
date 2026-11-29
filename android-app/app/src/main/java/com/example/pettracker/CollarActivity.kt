@@ -7,6 +7,8 @@ import android.os.Build
 import android.content.res.ColorStateList
 import android.view.View
 import android.view.animation.OvershootInterpolator
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.text.Spannable
@@ -39,6 +41,9 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
     private val auth = FirebaseAuth.getInstance()
     private var cloud: PetCloudRepository? = null
     private var collarListener: ValueEventListener? = null
+    private var dayListener: ValueEventListener? = null   // COL-10.3: today's sleep, live
+    private var petName = "Your pet"
+    private var napPulse: ObjectAnimator? = null          // the moon gently "breathes" while napping
     private var collarId: String? = null      // the collar linked to the pet (COM-4)
     private var resumed = false
     private var shownActivity: String? = null  // to "pop" the symbol only when it changes
@@ -138,12 +143,11 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
             onError = { message -> runOnUiThread { textStatus.text = "Firebase error: $message" } }
         )
 
-        // COL-10.3: last night = today's entry (the collar saves each night under the morning's date)
+        // COL-10.3: last night = today's entry (the collar saves each night under the morning's date).
+        // Live: the collar updates today's naps every minute, so the card follows by itself.
+        petName = DatabaseHelper(this).getPetProfile(uid)?.name ?: "Your pet"
         val today = HistoryRange.dayKey(System.currentTimeMillis())
-        cloud.loadCollarDays(today, today,
-            onValue = { days -> runOnUiThread { showSleep(days[today]) } },
-            onError = { }
-        )
+        dayListener = cloud.listenToCollarDay(today) { day -> runOnUiThread { showSleep(day) } }
     }
 
     /** COL-12.2: "Stop" while the collar is flashing and beeping, "Find my pet" otherwise. */
@@ -182,6 +186,57 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
         setSleepBar(R.id.barSleepNaps, naps)
         val both = (night ?: 0L) > 0 && naps > 0
         findViewById<View>(R.id.barSleepGap).visibility = if (both) View.VISIBLE else View.GONE
+
+        showNapStatus(today)
+    }
+
+    /** "1 nap" under the Naps tile, and the pill: "Locky is napping now" or "Nap ended at 4:28 PM". */
+    private fun showNapStatus(today: Map<*, *>?) {
+        val count = SleepNights.napCount(today)
+        val countText = findViewById<TextView>(R.id.textSleepNapCount)
+        val pill = findViewById<View>(R.id.layoutNapStatus)
+        val icon = findViewById<ImageView>(R.id.imageNapStatus)
+        val text = findViewById<TextView>(R.id.textNapStatus)
+
+        if (count == 0L) {                       // no nap yet today: hide both
+            countText.visibility = View.GONE
+            pill.visibility = View.GONE
+            stopNapPulse()
+            return
+        }
+        countText.visibility = View.VISIBLE
+        countText.text = SleepNights.napCountText(count)
+        pill.visibility = View.VISIBLE
+
+        if (SleepNights.napping(today)) {
+            icon.setImageResource(R.drawable.ic_moon_filled)
+            text.text = "$petName is napping now"
+            startNapPulse(icon)
+        } else {
+            stopNapPulse()
+            icon.setImageResource(R.drawable.ic_sun_dots)
+            val ended = SleepNights.napEndedAt(today)
+            text.text = if (ended != null) "Nap ended at " +
+                        android.text.format.DateFormat.getTimeFormat(this).format(Date(ended * 1000))
+                        else "$petName had ${SleepNights.napCountText(count)} today"
+        }
+    }
+
+    /** The moon slowly fades in and out, like breathing, while the pet naps. */
+    private fun startNapPulse(icon: ImageView) {
+        if (napPulse != null) return
+        napPulse = ObjectAnimator.ofFloat(icon, "alpha", 1f, 0.35f).apply {
+            duration = 1400
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+    }
+
+    private fun stopNapPulse() {
+        napPulse?.cancel()
+        napPulse = null
+        findViewById<ImageView>(R.id.imageNapStatus).alpha = 1f
     }
 
     private fun setSleepBar(id: Int, minutes: Long) {
@@ -211,6 +266,9 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
     private fun stopListening() {
         collarListener?.let { cloud?.removeCollarListener(it) }
         collarListener = null
+        dayListener?.let { cloud?.removeDayListener(it) }
+        dayListener = null
+        stopNapPulse()
         cloud = null
     }
 

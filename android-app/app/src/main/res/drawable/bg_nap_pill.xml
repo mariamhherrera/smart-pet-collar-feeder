@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round mint pill under the sleep tiles: "Locky is napping now" / "Nap ended at 4:28 PM" -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/sleep_tile_icon" />
+    <corners android:radius="18dp" />
+</shape>

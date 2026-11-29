@@ -51,4 +51,17 @@ class SleepNightsTest {
         assertEquals("45m", SleepNights.shortText(45))
         assertEquals("11 h 51 min", SleepNights.hoursText(492 + 219))
     }
+
+    @Test
+    fun napStatus() {
+        val napping = mapOf("napMinutes" to 43L, "napCount" to 2L, "napping" to true, "napEndedAt" to 1764450840L)
+        assertEquals(true, SleepNights.napping(napping))
+        assertEquals(1764450840L, SleepNights.napEndedAt(napping))
+        val awake = mapOf("napMinutes" to 33L, "napCount" to 1L, "napping" to false, "napEndedAt" to 0L)
+        assertEquals(false, SleepNights.napping(awake))
+        assertNull(SleepNights.napEndedAt(awake))              // 0 = no nap ended yet
+        assertEquals(false, SleepNights.napping(null))
+        assertEquals("1 nap", SleepNights.napCountText(1))
+        assertEquals("2 naps", SleepNights.napCountText(2))
+    }
 }

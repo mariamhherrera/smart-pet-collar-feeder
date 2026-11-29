@@ -384,8 +384,53 @@
                                 android:text="--"
                                 style="@style/Pt.Title"
                                 android:layout_marginTop="2dp" />
+
+                            <!-- "1 nap", "2 naps" -->
+                            <TextView
+                                android:id="@+id/textSleepNapCount"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text=""
+                                style="@style/Pt.Body"
+                                android:textSize="11sp"
+                                android:visibility="gone" />
                         </LinearLayout>
                     </LinearLayout>
+                </LinearLayout>
+
+                <!-- Nap status: "Locky is napping now" (moon, gently pulsing) or "Nap ended at 4:28 PM" (sun).
+                     Hidden when there was no nap today. -->
+                <LinearLayout
+                    android:id="@+id/layoutNapStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:background="@drawable/bg_nap_pill"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="14dp"
+                    android:paddingTop="7dp"
+                    android:paddingBottom="7dp"
+                    android:layout_marginTop="12dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/imageNapStatus"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:src="@drawable/ic_moon_filled"
+                        android:tint="@color/sleep_night"
+                        android:contentDescription="Nap" />
+
+                    <TextView
+                        android:id="@+id/textNapStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text=""
+                        android:textSize="13sp"
+                        android:textColor="@color/sleep_night"
+                        android:fontFamily="@font/plus_jakarta_sans_semibold"
+                        android:layout_marginStart="8dp" />
                 </LinearLayout>
             </LinearLayout>
 

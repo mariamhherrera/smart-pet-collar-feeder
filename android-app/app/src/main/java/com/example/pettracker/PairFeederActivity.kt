@@ -1,6 +1,7 @@
 package com.example.pettracker
 
 import android.app.Activity
+import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -29,6 +30,12 @@ import java.util.Date
  * or Firebase failed. Every error lets the owner try again.
  */
 class PairFeederActivity : Activity() {
+
+    // Dark mode: use Light / Dark from Settings > Appearance (or follow the phone)
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        Appearance.apply(this, newBase)
+    }
 
     companion object {
         /** True right after registering: shows "Step 3 of 3" and "Skip for now". */

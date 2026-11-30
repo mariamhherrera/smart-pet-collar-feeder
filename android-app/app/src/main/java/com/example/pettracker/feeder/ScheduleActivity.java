@@ -167,6 +167,8 @@ public class ScheduleActivity extends Activity {
         feeder.start();
         showPairing();   // COM-7
         showMeals();     // FD-1.3: the next meal may have changed since the page was opened
+        // UI-8.3: same meal limit as the feeder and the other pages (from Firebase)
+        com.example.pettracker.MealLimitSync.pull(this, () -> { showMeals(); return Unit.INSTANCE; });
         ticker.post(tick);
         // COM-3.3: once on Wi-Fi, the feeder writes its food level to Firebase every 30 s
         String uid = FirebaseAuth.getInstance().getUid();

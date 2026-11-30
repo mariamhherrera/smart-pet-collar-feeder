@@ -62,6 +62,11 @@ class SettingsActivity : Activity() {
         textMealLimit = findViewById(R.id.textMealLimit)
         mealLimit = settings.mealLimit
         showMealLimit()
+        // UI-8.3: show the limit the feeder really uses (Firebase), in case this phone's copy is old
+        MealLimitSync.pull(this) {
+            mealLimit = settings.mealLimit
+            showMealLimit()
+        }
         findViewById<Button>(R.id.buttonMealLimitMinus).setOnClickListener {
             if (mealLimit > 1) mealLimit--
             showMealLimit()

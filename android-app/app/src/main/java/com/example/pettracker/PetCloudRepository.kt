@@ -216,6 +216,20 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
         userRoot.child("collar").child("readings").limitToLast(count).removeEventListener(listener)
     }
 
+    /** The meal limit saved in Firebase (settings/mealLimit), null if none or unreadable. */
+    fun loadMealLimit(onDone: (Int?) -> Unit) {
+        userRoot.child("settings").child("mealLimit")
+            .addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) { onDone(MealLimit.limitFromCloud(snapshot.value)) }
+                override fun onCancelled(error: DatabaseError) { onDone(null) }
+            })
+    }
+
+    /** Only the meal limit (the other settings are left as they are). */
+    fun saveMealLimit(limit: Int) {
+        userRoot.child("settings").child("mealLimit").setValue(limit)
+    }
+
     /** UI-8.2: copy of the settings, so the feeder can read the meal limit. */
     fun saveSettings(settings: Map<String, Any>, onComplete: (String?) -> Unit) {
         userRoot.child("settings").setValue(settings)

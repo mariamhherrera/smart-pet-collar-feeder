@@ -89,7 +89,7 @@ long secondsAtSync = 0;           // time of day (in seconds) when TIME was rece
 unsigned long millisAtSync = 0;   // millis() when TIME was received
 long lastSecondsOfDay = 0;        // the time at the last check, to notice midnight
 unsigned mealsDoneToday = 0;      // one bit per meal, set once that meal was given (or tried) today
-bool doneTodayLoaded = false;     // the bits saved before a restart are read once the date is known
+bool doneTodayLoaded = false;     // today's meals and count saved before a restart, read once the date is known
 unsigned long lastClockCheck = 0; // millis() of the last check, to check once per second
 
 // ---------- Servo plate (FD-1.4, from Maria's portion_test.ino) ----------
@@ -243,6 +243,7 @@ void startNewDayIfNeeded() {
 // useCooldown is false for the scheduled meal: it must not be skipped
 // just because someone tapped Feed Now a second before.
 String tryToFeed(int targetGrams, bool useCooldown) {
+  restoreToday();          // UI-8.3: a restart does not reset today's count (or the limit could be passed)
   startNewDayIfNeeded();
 
   if (useCooldown && hasFedBefore && millis() - lastFeedTime < COOLDOWN_MS) {
@@ -290,6 +291,7 @@ String tryToFeed(int targetGrams, bool useCooldown) {
   lastFeedTime = millis();
   hasFedBefore = true;
   feedsToday++;
+  saveFeedsToday();
   if (lastDispensedGrams < targetGrams - TARGET_SLACK_G) {
     // Only part of the meal: the container probably ran low
     return "ERR SHORT " + String((int)(lastDispensedGrams + 0.5)) + "/" + String(targetGrams);
@@ -310,6 +312,27 @@ void saveMeals(const Meal newMeals[], int newCount) {
   mealsToText(meals, mealCount, text, sizeof(text));
   storage.putString("meals", text);
   saveDoneToday();
+}
+
+// After a restart, once the date is known: today's meal count and the meals already given,
+// if they were saved today. Without this, every restart (or new upload) started the count
+// at 0, and the feeder could give more meals than the limit in one day.
+void restoreToday() {
+  if (doneTodayLoaded) return;
+  int day = todayNumber();
+  if (day < 0) return;                 // date not known yet (it comes from the internet)
+  doneTodayLoaded = true;
+  if (day == storage.getInt("doneDay", -1)) mealsDoneToday = storage.getUInt("doneMask", 0);
+  if (day == storage.getInt("feedsDay", -1)) {
+    int saved = storage.getInt("feeds", 0);
+    if (saved > feedsToday) feedsToday = saved;
+  }
+}
+
+// Today's meal count, in flash (see restoreToday)
+void saveFeedsToday() {
+  storage.putInt("feeds", feedsToday);
+  storage.putInt("feedsDay", todayNumber());
 }
 
 // Today's given meals, in flash: a restart during a meal's minute does not feed it again
@@ -436,13 +459,7 @@ void checkClock() {
   if (!clockSet) return;
   long now = secondsOfDayNow();
 
-  // After a restart: the meals already given today, if the saved day is today
-  if (!doneTodayLoaded) {
-    doneTodayLoaded = true;
-    int day = todayNumber();
-    if (day >= 0 && day == storage.getInt("doneDay", -1)) mealsDoneToday = storage.getUInt("doneMask", 0);
-  }
-
+  restoreToday();
   // Midnight: the time jumped back from about 23:59 to about 00:00
   if (now + 43200 < lastSecondsOfDay) {
     feedsToday = 0;

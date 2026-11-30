@@ -25,6 +25,20 @@ object MealLimit {
     @JvmStatic
     fun canFeed(mealsToday: Int, limit: Int): Boolean = mealsToday < limit
 
+    /**
+     * The meal limit saved in Firebase (settings/mealLimit), or null if it is missing or wrong.
+     * Firebase is the one place every phone and the feeder read, so it wins over the phone's copy.
+     */
+    @JvmStatic
+    fun limitFromCloud(value: Any?): Int? {
+        val limit = when (value) {
+            is Number -> value.toInt()
+            is String -> value.trim().toIntOrNull()
+            else -> null
+        } ?: return null
+        return if (limit in 1..SettingsStorage.MAX_MEAL_LIMIT) limit else null
+    }
+
     /** True if this feeding was really given (used by the History graphs, UI-6.2). */
     @JvmStatic
     fun wasGiven(row: Map<*, *>): Boolean = row["status"]?.toString()?.lowercase() !in notGiven

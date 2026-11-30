@@ -212,17 +212,17 @@ class HistoryActivity : Activity() {
         val readings = all.sortedBy { it.timeMillis }
         val clock = TimeText.formatter()   // always 24-hour
 
-        // Movement: 0 g when still, higher when moving
+        // Movement: how much of the day the pet was walking or running
         val movement = findViewById<SimpleChartView>(R.id.chartMovement)
         if (readings.isEmpty()) {
             setText(R.id.textMovementSummary, "--")
             movement.setLine(FloatArray(0), arrayOf(), getColor(R.color.primary))
         } else {
-            val values = FloatArray(readings.size) { readings[it].movement().toFloat() }
-            setText(R.id.textMovementSummary, "Average %.2f g".format(values.average()))
-            movement.setLine(ChartData.averageDown(values, MAX_POINTS),
+            val moving = readings.map { MovementLevel.isMoving(it.activity, it.movement()) }
+            setText(R.id.textMovementSummary, MovementLevel.summary(moving))
+            movement.setLine(ChartData.averageDown(MovementLevel.points(moving), MAX_POINTS),
                 arrayOf(clock.format(Date(readings.first().timeMillis)), clock.format(Date(readings.last().timeMillis))),
-                getColor(R.color.primary), " g")
+                getColor(R.color.primary), "%")
         }
 
     }

@@ -205,6 +205,16 @@
                         style="@style/Pt.Metric"
                         android:textSize="26sp" />
                 </LinearLayout>
+
+                <!-- ABF-4.2: grams per meal (red when outside the feeder's 10 to 500 g) -->
+                <TextView
+                    android:id="@+id/textGramsPerMeal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    style="@style/Pt.Body"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
+                    android:layout_marginTop="10dp" />
             </LinearLayout>
 
             <!-- ===== Daily schedule ===== -->

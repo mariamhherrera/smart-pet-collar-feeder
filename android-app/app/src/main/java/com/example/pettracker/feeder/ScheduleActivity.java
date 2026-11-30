@@ -14,6 +14,7 @@ import android.widget.EditText;
 
 import com.example.pettracker.FeederLink;
 import com.example.pettracker.DailyCalories;
+import com.example.pettracker.GramsPerMeal;
 import com.example.pettracker.DatabaseHelper;
 import com.example.pettracker.PetProfile;
 import com.example.pettracker.BottomNav;
@@ -304,6 +305,13 @@ public class ScheduleActivity extends Activity {
         PetProfile profile = uid == null ? null : new DatabaseHelper(this).getPetProfile(uid);
         Integer kcal = DailyCalories.forProfile(profile);
         value.setText(kcal == null ? "-- kcal" : kcal + " kcal");
+
+        // ABF-4.2: grams per meal = daily calories / kcal per gram (Settings) / meals per day (Settings)
+        SettingsStorage settings = new SettingsStorage(this);
+        TextView grams = findViewById(R.id.textGramsPerMeal);
+        grams.setText(GramsPerMeal.text(kcal, settings.getKcalPerGram(), settings.getMealLimit()));
+        boolean warning = GramsPerMeal.isWarning(kcal, settings.getKcalPerGram(), settings.getMealLimit());
+        grams.setTextColor(getColor(warning ? R.color.heart : R.color.text_secondary));
     }
 
     private void showBowlWeight(Integer grams) {

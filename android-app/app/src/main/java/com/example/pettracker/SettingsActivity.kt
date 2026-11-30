@@ -71,9 +71,9 @@ class SettingsActivity : Activity() {
             showMealLimit()
         }
 
-        // ABF-4.1: kcal per cup from the food label
-        val editKcalPerCup = findViewById<EditText>(R.id.editKcalPerCup)
-        editKcalPerCup.setText(FoodLabel.boxText(settings.kcalPerCup))
+        // ABF-4.1: kcal per gram from the food label
+        val editKcalPerGram = findViewById<EditText>(R.id.editKcalPerGram)
+        editKcalPerGram.setText(FoodLabel.boxText(settings.kcalPerGram))
 
         // Show the saved alert settings
         val lowFoodGroup = findViewById<RadioGroup>(R.id.lowFoodGroup)
@@ -102,7 +102,7 @@ class SettingsActivity : Activity() {
         findViewById<Button>(R.id.buttonSetHome).setOnClickListener { setHomeFromCollar() }
 
         findViewById<Button>(R.id.buttonSaveSettings).setOnClickListener {
-            save(editKcalPerCup, lowFoodGroup, switchLessActive, radiusGroup, switchSafeZone)
+            save(editKcalPerGram, lowFoodGroup, switchLessActive, radiusGroup, switchSafeZone)
         }
 
         // Account
@@ -154,17 +154,17 @@ class SettingsActivity : Activity() {
     }
 
     /** UI-8.2: save on the phone first (works offline), then a copy in Firebase. */
-    private fun save(editKcalPerCup: EditText, lowFoodGroup: RadioGroup, switchLessActive: Switch,
+    private fun save(editKcalPerGram: EditText, lowFoodGroup: RadioGroup, switchLessActive: Switch,
                      radiusGroup: RadioGroup, switchSafeZone: Switch) {
         val saved = findViewById<TextView>(R.id.textSettingsSaved)
-        // ABF-4.1: check the kcal per cup first. If it is wrong, nothing is saved.
-        val kcalPerCup = FoodLabel.parseKcalPerCup(editKcalPerCup.text.toString())
-        if (kcalPerCup == null) {
-            editKcalPerCup.error = FoodLabel.ERROR
+        // ABF-4.1: check the kcal per gram first. If it is wrong, nothing is saved.
+        val kcalPerGram = FoodLabel.parseKcalPerGram(editKcalPerGram.text.toString())
+        if (kcalPerGram == null) {
+            editKcalPerGram.error = FoodLabel.ERROR
             saved.text = FoodLabel.ERROR
             return
         }
-        settings.kcalPerCup = kcalPerCup
+        settings.kcalPerGram = kcalPerGram
         settings.mealLimit = mealLimit
         settings.lowFoodPercent = when (lowFoodGroup.checkedRadioButtonId) {
             R.id.lowFood10 -> 10

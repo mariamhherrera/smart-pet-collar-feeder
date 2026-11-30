@@ -8,30 +8,35 @@ class FoodLabelTest {
 
     @Test
     fun emptyMeansNotSet() {
-        assertEquals(FoodLabel.NOT_SET, FoodLabel.parseKcalPerCup(""))
-        assertEquals(FoodLabel.NOT_SET, FoodLabel.parseKcalPerCup("   "))
+        assertEquals(FoodLabel.NOT_SET, FoodLabel.parseKcalPerGram("")!!, 0.0)
+        assertEquals(FoodLabel.NOT_SET, FoodLabel.parseKcalPerGram("   ")!!, 0.0)
     }
 
     @Test
     fun normalLabelValues() {
-        assertEquals(350, FoodLabel.parseKcalPerCup("350"))
-        assertEquals(420, FoodLabel.parseKcalPerCup(" 420 "))
-        assertEquals(100, FoodLabel.parseKcalPerCup("100"))
-        assertEquals(1000, FoodLabel.parseKcalPerCup("1000"))
+        assertEquals(3.5, FoodLabel.parseKcalPerGram("3.5")!!, 0.0)
+        assertEquals(3.5, FoodLabel.parseKcalPerGram("3,5")!!, 0.0)       // French keyboard
+        assertEquals(4.0, FoodLabel.parseKcalPerGram(" 4 ")!!, 0.0)
+        assertEquals(1.05, FoodLabel.parseKcalPerGram("1.05")!!, 0.0)     // wet food
+        assertEquals(3.57, FoodLabel.parseKcalPerGram("3.567")!!, 0.0)    // kept to 2 decimals
+        assertEquals(0.5, FoodLabel.parseKcalPerGram("0.5")!!, 0.0)
+        assertEquals(6.0, FoodLabel.parseKcalPerGram("6")!!, 0.0)
     }
 
     @Test
     fun wrongValuesAreErrors() {
-        assertNull(FoodLabel.parseKcalPerCup("abc"))
-        assertNull(FoodLabel.parseKcalPerCup("99"))
-        assertNull(FoodLabel.parseKcalPerCup("1001"))
-        assertNull(FoodLabel.parseKcalPerCup("-350"))
-        assertNull(FoodLabel.parseKcalPerCup("35.5"))
+        assertNull(FoodLabel.parseKcalPerGram("abc"))
+        assertNull(FoodLabel.parseKcalPerGram("0.4"))
+        assertNull(FoodLabel.parseKcalPerGram("6.1"))
+        assertNull(FoodLabel.parseKcalPerGram("3500"))   // kcal/kg typed by mistake
+        assertNull(FoodLabel.parseKcalPerGram("-3.5"))
     }
 
     @Test
-    fun boxShowsEmptyWhenNotSet() {
+    fun boxText() {
         assertEquals("", FoodLabel.boxText(FoodLabel.NOT_SET))
-        assertEquals("350", FoodLabel.boxText(350))
+        assertEquals("3.5", FoodLabel.boxText(3.5))
+        assertEquals("4", FoodLabel.boxText(4.0))
+        assertEquals("1.05", FoodLabel.boxText(1.05))
     }
 }

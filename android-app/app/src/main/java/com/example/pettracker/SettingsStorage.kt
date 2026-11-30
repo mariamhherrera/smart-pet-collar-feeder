@@ -15,6 +15,11 @@ class SettingsStorage(context: Context) {
         get() = prefs.getInt(KEY_MEAL_LIMIT, DEFAULT_MEAL_LIMIT)
         set(value) = prefs.edit().putInt(KEY_MEAL_LIMIT, value.coerceIn(1, MAX_MEAL_LIMIT)).apply()
 
+    /** ABF-4.1: kcal per cup from the food label. FoodLabel.NOT_SET (0) until the owner types it. */
+    var kcalPerCup: Int
+        get() = prefs.getInt(KEY_KCAL_PER_CUP, FoodLabel.NOT_SET)
+        set(value) = prefs.edit().putInt(KEY_KCAL_PER_CUP, value).apply()
+
     /** Warn when the food container is below this %. */
     var lowFoodPercent: Int
         get() = prefs.getInt(KEY_LOW_FOOD, DEFAULT_LOW_FOOD)
@@ -58,6 +63,7 @@ class SettingsStorage(context: Context) {
             "safeRadiusMeters" to safeRadius,
             "updatedAt" to System.currentTimeMillis()
         )
+        if (kcalPerCup != FoodLabel.NOT_SET) map["kcalPerCup"] = kcalPerCup
         homeLatitude?.let { map["homeLatitude"] = it }
         homeLongitude?.let { map["homeLongitude"] = it }
         return map
@@ -76,5 +82,6 @@ class SettingsStorage(context: Context) {
         private const val KEY_HOME_LAT = "home_lat"
         private const val KEY_HOME_LON = "home_lon"
         private const val KEY_APPEARANCE = "appearance"
+        private const val KEY_KCAL_PER_CUP = "kcal_per_cup"
     }
 }

@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
+import android.widget.EditText
 import android.widget.RadioGroup
 import android.widget.Switch
 import android.widget.TextView
@@ -13,7 +14,7 @@ import com.google.firebase.auth.FirebaseAuth
 
 /**
  * UI-8 Settings page.
- *  - UI-8.1 layout: meals per day, low food alert, less active alert, safe zone (COL-6), account.
+ *  - UI-8.1 layout: meals per day, food calories (ABF-4.1), low food alert, less active alert, safe zone (COL-6), account.
  *  - UI-8.2 save: on the phone (SettingsStorage) and a copy in Firebase (settings).
  *  - UI-8.3 the meal limit is checked by Feed Now on Home and on the Feeder page.
  * Log out moved here from Home.
@@ -70,6 +71,10 @@ class SettingsActivity : Activity() {
             showMealLimit()
         }
 
+        // ABF-4.1: kcal per cup from the food label
+        val editKcalPerCup = findViewById<EditText>(R.id.editKcalPerCup)
+        editKcalPerCup.setText(FoodLabel.boxText(settings.kcalPerCup))
+
         // Show the saved alert settings
         val lowFoodGroup = findViewById<RadioGroup>(R.id.lowFoodGroup)
         lowFoodGroup.check(
@@ -97,7 +102,7 @@ class SettingsActivity : Activity() {
         findViewById<Button>(R.id.buttonSetHome).setOnClickListener { setHomeFromCollar() }
 
         findViewById<Button>(R.id.buttonSaveSettings).setOnClickListener {
-            save(lowFoodGroup, switchLessActive, radiusGroup, switchSafeZone)
+            save(editKcalPerCup, lowFoodGroup, switchLessActive, radiusGroup, switchSafeZone)
         }
 
         // Account
@@ -149,8 +154,17 @@ class SettingsActivity : Activity() {
     }
 
     /** UI-8.2: save on the phone first (works offline), then a copy in Firebase. */
-    private fun save(lowFoodGroup: RadioGroup, switchLessActive: Switch,
+    private fun save(editKcalPerCup: EditText, lowFoodGroup: RadioGroup, switchLessActive: Switch,
                      radiusGroup: RadioGroup, switchSafeZone: Switch) {
+        val saved = findViewById<TextView>(R.id.textSettingsSaved)
+        // ABF-4.1: check the kcal per cup first. If it is wrong, nothing is saved.
+        val kcalPerCup = FoodLabel.parseKcalPerCup(editKcalPerCup.text.toString())
+        if (kcalPerCup == null) {
+            editKcalPerCup.error = FoodLabel.ERROR
+            saved.text = FoodLabel.ERROR
+            return
+        }
+        settings.kcalPerCup = kcalPerCup
         settings.mealLimit = mealLimit
         settings.lowFoodPercent = when (lowFoodGroup.checkedRadioButtonId) {
             R.id.lowFood10 -> 10
@@ -165,7 +179,6 @@ class SettingsActivity : Activity() {
         }
         settings.safeZoneAlerts = switchSafeZone.isChecked
 
-        val saved = findViewById<TextView>(R.id.textSettingsSaved)
         saved.text = "Saved on this phone"
         val uid = auth.currentUser?.uid ?: return
         PetCloudRepository(uid).saveSettings(settings.toMap()) { error ->

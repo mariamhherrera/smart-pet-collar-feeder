@@ -1,5 +1,6 @@
 package com.example.pettracker
 
+import android.animation.ObjectAnimator
 import android.content.Context
 import android.app.Activity
 import android.bluetooth.BluetoothManager
@@ -78,6 +79,12 @@ class HomeActivity : Activity() {
     private var lastActivity: String? = null
     private var lastStepsPerSecond: Double? = null
 
+    // Today's goal ring: the collar's totals for the days before today, for the streak (GoalStreak)
+    private var goalDays: Map<String, Map<*, *>> = emptyMap()
+    private var goalDaysLoaded = false
+    private val goalDayIds = intArrayOf(R.id.goalDay0, R.id.goalDay1, R.id.goalDay2, R.id.goalDay3,
+        R.id.goalDay4, R.id.goalDay5, R.id.goalDay6)
+
     // Feeder (FD-2.1): one Bluetooth link to PetFeeder_ESP32
     private var feederLink: BluetoothLink? = null
     private var feederConnected = false
@@ -108,6 +115,8 @@ class HomeActivity : Activity() {
         findViewById<View>(R.id.cardLocation).clipToOutline = true
         findViewById<View>(R.id.cardNextMeal).clipToOutline = true
         findViewById<View>(R.id.cardActivity).clipToOutline = true
+        findViewById<View>(R.id.cardGoal).clipToOutline = true
+        findViewById<View>(R.id.imageGoalPet).setOnClickListener { wigglePet() }   // tap the happy pet
 
         // Pencil on the Next meal box: opens the meal schedule
         findViewById<View>(R.id.buttonSchedule).setOnClickListener {
@@ -469,6 +478,15 @@ class HomeActivity : Activity() {
             showActivityPlain("No collar paired", "Pair it in the pet profile (top right)")
         }
 
+        // Today's goal: the days before today, for the streak and the 7 day circles
+        goalDaysLoaded = false
+        showGoal()
+        val earlier = GoalStreak.daysBefore(System.currentTimeMillis(), GoalStreak.DAYS_TO_LOAD)
+        cloud.loadCollarDays(earlier.last(), earlier.first(),
+            onValue = { days -> runOnUiThread { goalDays = days; goalDaysLoaded = true; showGoal() } },
+            onError = { }
+        )
+
         // Greeting: last night's sleep (the collar saves it under this morning's date)
         val todayKey = HistoryRange.dayKey(System.currentTimeMillis())
         cloud.loadCollarDays(todayKey, todayKey,
@@ -487,6 +505,7 @@ class HomeActivity : Activity() {
                     activeMinutesToday = (today[1] + today[2]) / 60   // walking + running
                     showCollarOnline()
                     showGreeting()
+                    showGoal()
                     cloud.saveReadingToHistory(reading)
 
                     // COL-2.2: Resting / Walking / Running ("Measuring…" for the first 4 seconds)
@@ -570,6 +589,96 @@ class HomeActivity : Activity() {
         if (cat == petIsCat) return
         petIsCat = cat
         if (lastActivity != null) showActivityCard(lastActivity, lastStepsPerSecond)
+        showGoal()   // 30 min goal and the happy cat for a cat
+    }
+
+    /**
+     * Today's goal card: a ring of today's active minutes (walking + running) against the
+     * daily goal (60 min for a dog, 30 for a cat), the streak and the last 7 days (GoalStreak).
+     * Goal reached: the happy pet in the ring, and confetti + a wiggle once a day.
+     */
+    private fun showGoal() {
+        val card = findViewById<View>(R.id.cardGoal)
+        if (collarId == null) { card.visibility = View.GONE; return }
+        card.visibility = View.VISIBLE
+
+        val now = System.currentTimeMillis()
+        val goal = GoalStreak.goalMinutes(petIsCat)
+        val minutes = activeMinutesToday
+        val closed = minutes >= goal
+        val pet = findViewById<TextView>(R.id.textPetName).text.toString()
+            .removePrefix("Hi, ").removeSuffix("!").takeIf { it.isNotBlank() && it != "Add your pet" }
+
+        findViewById<GoalRingView>(R.id.ringGoal).setProgress(minutes.toFloat() / goal)
+        findViewById<View>(R.id.layoutGoalNumbers).visibility = if (closed) View.GONE else View.VISIBLE
+        findViewById<TextView>(R.id.textGoalMinutes).text = minutes.toString()
+        findViewById<TextView>(R.id.textGoalOf).text = "of $goal min"
+        findViewById<ImageView>(R.id.imageGoalPet).apply {
+            setImageResource(if (petIsCat) R.drawable.ill_happy_cat else R.drawable.ill_happy_dog)
+            visibility = if (closed) View.VISIBLE else View.GONE
+        }
+        findViewById<TextView>(R.id.textGoalTitle).text = GoalStreak.title(minutes, goal)
+        findViewById<TextView>(R.id.textGoalLine).text = GoalStreak.line(minutes, goal, pet, petIsCat)
+
+        // Streak and day circles: only once the earlier days are loaded (no "new streak" flash)
+        val streakView = findViewById<TextView>(R.id.textGoalStreak)
+        streakView.visibility = if (goalDaysLoaded) View.VISIBLE else View.INVISIBLE
+        val streak = GoalStreak.streak(goalDays, GoalStreak.daysBefore(now, GoalStreak.DAYS_TO_LOAD), goal, minutes)
+        streakView.text = GoalStreak.streakText(streak)
+        streakView.backgroundTintList = ColorStateList.valueOf(getColor(if (streak > 0) R.color.streak_bg else R.color.streak_new_bg))
+        streakView.setTextColor(getColor(if (streak > 0) R.color.streak_text else R.color.text_secondary))
+        showGoalWeek(GoalStreak.week(goalDays, now, goal, minutes))
+        card.contentDescription = "Today's goal: $minutes of $goal active minutes. " +
+            GoalStreak.title(minutes, goal) + ". " + if (goalDaysLoaded) GoalStreak.streakText(streak) else ""
+
+        // Celebrate once a day, the first time the goal is seen reached
+        val todayKey = HistoryRange.dayKey(now)
+        val saved = getSharedPreferences("goal_ring", MODE_PRIVATE)
+        if (closed && saved.getString("celebrated", null) != todayKey) {
+            saved.edit().putString("celebrated", todayKey).apply()
+            card.post {
+                findViewById<ConfettiView>(R.id.confettiGoal).burst()
+                wigglePet()
+            }
+        }
+    }
+
+    /** The 7 day circles: teal = goal met, outline = today (not yet), grey = missed. */
+    private fun showGoalWeek(dots: List<GoalStreak.Dot>) {
+        dots.forEachIndexed { i, dot ->
+            val view = findViewById<TextView>(goalDayIds[i])
+            view.text = dot.letter
+            when {
+                dot.met -> {
+                    view.setBackgroundResource(R.drawable.bg_goal_dot)
+                    view.backgroundTintList = ColorStateList.valueOf(getColor(R.color.primary))
+                    view.setTextColor(getColor(R.color.on_primary))
+                }
+                dot.today -> {
+                    view.setBackgroundResource(R.drawable.bg_goal_dot_today)
+                    view.backgroundTintList = null
+                    view.setTextColor(getColor(R.color.text_secondary))
+                }
+                else -> {
+                    view.setBackgroundResource(R.drawable.bg_goal_dot)
+                    view.backgroundTintList = ColorStateList.valueOf(getColor(R.color.goal_dot_empty))
+                    view.setTextColor(getColor(R.color.text_secondary))
+                }
+            }
+        }
+    }
+
+    /** The happy pet in the goal ring wiggles (tap it, or when the goal is reached). */
+    private fun wigglePet() {
+        val pet = findViewById<View>(R.id.imageGoalPet)
+        if (pet.visibility != View.VISIBLE) return
+        pet.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        pet.pivotX = pet.width / 2f
+        pet.pivotY = pet.height * 0.9f
+        ObjectAnimator.ofFloat(pet, View.ROTATION, 0f, -14f, 11f, -8f, 5f, 0f).setDuration(700).start()
+        pet.animate().scaleX(1.08f).scaleY(1.08f).setDuration(150)
+            .withEndAction { pet.animate().scaleX(1f).scaleY(1f).setDuration(250).start() }
+            .start()
     }
 
     /**

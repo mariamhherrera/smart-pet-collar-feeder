@@ -61,4 +61,12 @@
     <color name="greeting_afternoon">#0369A1</color>
     <color name="greeting_evening">#4338CA</color>
     <color name="battery_medium">#C2410C</color>
+
+    <!-- Today's goal ring on Home (GoalRingView, GoalStreak) -->
+    <color name="goal_track">#E6F4F1</color>          <!-- empty part of the ring -->
+    <color name="goal_end">#22C55E</color>            <!-- the ring goes from teal to this green -->
+    <color name="goal_dot_empty">#E7E2D9</color>      <!-- day when the goal was not met -->
+    <color name="streak_bg">#FFF1E6</color>           <!-- 🔥 streak pill -->
+    <color name="streak_text">#C2410C</color>
+    <color name="streak_new_bg">#F1EEE8</color>       <!-- ✨ start a new streak pill -->
 </resources>

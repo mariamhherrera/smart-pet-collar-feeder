@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Happy dog face (eyes smiling, tongue out): shown in the goal ring on Home when today's goal is reached. Original drawing made for PetTracker. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="66dp"
+    android:height="55dp"
+    android:viewportWidth="96"
+    android:viewportHeight="80">
+  <path android:fillColor="#E3A15A" android:pathData="M18 60c0-16 13-28 30-28s30 12 30 28c0 6-5 10-11 10H29c-6 0-11-4-11-10z"/>
+  <path android:fillColor="#A86532" android:pathData="M24 38c-6-2-10 6-8 14c4-2 8-6 10-11z"/>
+  <path android:fillColor="#A86532" android:pathData="M72 38c6-2 10 6 8 14c-4-2-8-6-10-11z"/>
+  <path android:fillColor="#FCEBD2" android:pathData="M36,59a12,9 0,1 0,24,0a12,9 0,1 0,-24,0z"/>
+  <path android:fillColor="#FB7185" android:fillAlpha="0.35" android:pathData="M25.5,58a4.5,3 0,1 0,9,0a4.5,3 0,1 0,-9,0z"/>
+  <path android:fillColor="#FB7185" android:fillAlpha="0.35" android:pathData="M61.5,58a4.5,3 0,1 0,9,0a4.5,3 0,1 0,-9,0z"/>
+  <path android:strokeColor="#2D2A2E" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M34 50q4-5 8 0M54 50q4-5 8 0"/>
+  <path android:fillColor="#2D2A2E" android:pathData="M44.5,55a3.5,2.5 0,1 0,7,0a3.5,2.5 0,1 0,-7,0z"/>
+  <path android:fillColor="#F472B6" android:pathData="M44.5 63.5q3.5 7 7 0z"/>
+  <path android:strokeColor="#2D2A2E" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M42 61.5q3 3.5 6 0q3 3.5 6 0"/>
+</vector>

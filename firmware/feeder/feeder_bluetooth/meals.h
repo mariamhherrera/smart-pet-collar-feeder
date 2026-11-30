@@ -6,7 +6,7 @@
   (firmware/feeder/tests/meals_test.cpp).
 
   A list of meals is written as text, the same way in flash, over Bluetooth and in tests:
-      "08:00,1;13:00,2;19:30,3"      (time, then portion: 1 small, 2 medium, 3 large)
+      "08:00,120;13:00,60;19:30,90"   (time, then grams for that meal, 10 to 500) (ABF-4)
   An empty text means no meals.
 */
 #pragma once
@@ -14,19 +14,23 @@
 #include <string.h>
 
 const int MAX_MEALS = 6;
+const int MIN_MEAL_G = 10;    // ABF-4: smallest meal, in grams
+const int MAX_MEAL_G = 500;   // ABF-4: biggest meal, in grams
 
 struct Meal {
   int hour;
   int minute;
-  int portion;   // 1 = small, 2 = medium, 3 = large
+  int grams;     // ABF-4: how much food for this meal (was small/medium/large)
 };
+
+inline bool gramsAreValid(int grams) { return grams >= MIN_MEAL_G && grams <= MAX_MEAL_G; }
 
 // Minutes since midnight, to sort and compare meals
 inline int mealMinute(const Meal &meal) { return meal.hour * 60 + meal.minute; }
 
 inline bool mealIsValid(const Meal &meal) {
   return meal.hour >= 0 && meal.hour <= 23 && meal.minute >= 0 && meal.minute <= 59
-         && meal.portion >= 1 && meal.portion <= 3;
+         && gramsAreValid(meal.grams);
 }
 
 // Puts the meals in time order (earliest first). Small list, so a simple sort is enough.
@@ -38,8 +42,8 @@ inline void sortMeals(Meal meals[], int count) {
       }
 }
 
-// Reads "08:00,1;13:00,2" into meals[], sorted. Returns how many meals,
-// or -1 if the text is wrong (bad time or portion, two meals at the same time, more than 6).
+// Reads "08:00,120;13:00,60" into meals[], sorted. Returns how many meals,
+// or -1 if the text is wrong (bad time or grams, two meals at the same time, more than 6).
 inline int parseMeals(const char *text, Meal meals[]) {
   int count = 0;
   const char *p = text;
@@ -49,7 +53,7 @@ inline int parseMeals(const char *text, Meal meals[]) {
     if (count >= MAX_MEALS) return -1;
     Meal meal;
     int used = 0;
-    if (sscanf(p, "%d:%d,%d%n", &meal.hour, &meal.minute, &meal.portion, &used) != 3) return -1;
+    if (sscanf(p, "%d:%d,%d%n", &meal.hour, &meal.minute, &meal.grams, &used) != 3) return -1;
     if (!mealIsValid(meal)) return -1;
     for (int i = 0; i < count; i++)
       if (mealMinute(meals[i]) == mealMinute(meal)) return -1;   // same time twice
@@ -62,20 +66,20 @@ inline int parseMeals(const char *text, Meal meals[]) {
   return count;
 }
 
-// Writes the meals as "08:00,1;13:00,2" into out (at least 64 characters long)
+// Writes the meals as "08:00,120;13:00,60" into out (at least 64 characters long)
 inline void mealsToText(const Meal meals[], int count, char out[], int outSize) {
   out[0] = '\0';
   int used = 0;
   for (int i = 0; i < count && used < outSize; i++) {
     used += snprintf(out + used, outSize - used, "%s%02d:%02d,%d",
-                     i == 0 ? "" : ";", meals[i].hour, meals[i].minute, meals[i].portion);
+                     i == 0 ? "" : ";", meals[i].hour, meals[i].minute, meals[i].grams);
   }
 }
 
 inline bool sameMeals(const Meal a[], int countA, const Meal b[], int countB) {
   if (countA != countB) return false;
   for (int i = 0; i < countA; i++)
-    if (mealMinute(a[i]) != mealMinute(b[i]) || a[i].portion != b[i].portion) return false;
+    if (mealMinute(a[i]) != mealMinute(b[i]) || a[i].grams != b[i].grams) return false;
   return true;
 }
 

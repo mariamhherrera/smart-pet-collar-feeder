@@ -14,24 +14,27 @@ int main() {
   Meal m[MAX_MEALS];
 
   check(parseMeals("", m) == 0, "empty text = no meals");
-  check(parseMeals("08:00,1", m) == 1 && m[0].hour == 8 && m[0].portion == 1, "one meal");
+  check(parseMeals("08:00,120", m) == 1 && m[0].hour == 8 && m[0].grams == 120, "one meal");
 
-  int n = parseMeals("19:30,2;08:00,1;13:05,3", m);
+  int n = parseMeals("19:30,90;08:00,120;13:05,60", m);
   check(n == 3 && m[0].hour == 8 && m[1].hour == 13 && m[2].hour == 19, "meals are sorted by time");
 
   char text[80];
   mealsToText(m, n, text, sizeof(text));
-  check(strcmp(text, "08:00,1;13:05,3;19:30,2") == 0, "written back as text");
+  check(strcmp(text, "08:00,120;13:05,60;19:30,90") == 0, "written back as text");
 
-  check(parseMeals("24:00,1", m) == -1, "hour 24 is wrong");
-  check(parseMeals("08:60,1", m) == -1, "minute 60 is wrong");
-  check(parseMeals("08:00,4", m) == -1, "portion 4 is wrong");
-  check(parseMeals("08:00,1;08:00,2", m) == -1, "two meals at the same time");
-  check(parseMeals("1:00,1;2:00,1;3:00,1;4:00,1;5:00,1;6:00,1;7:00,1", m) == -1, "7 meals is too many");
-  check(parseMeals("1:00,1;2:00,1;3:00,1;4:00,1;5:00,1;6:00,1", m) == 6, "6 meals is fine");
-  check(parseMeals("08:00,1x", m) == -1, "junk after a meal");
+  check(parseMeals("24:00,120", m) == -1, "hour 24 is wrong");
+  check(parseMeals("08:60,120", m) == -1, "minute 60 is wrong");
+  check(parseMeals("08:00,9", m) == -1, "9 g is too small (ABF-4)");
+  check(parseMeals("08:00,501", m) == -1, "501 g is too much (ABF-4)");
+  check(parseMeals("08:00,10;09:00,500", m) == 2, "10 g and 500 g are fine (ABF-4)");
+  check(parseMeals("08:00,2", m) == -1, "an old portion (1 to 3) is refused (ABF-4)");
+  check(parseMeals("08:00,120;08:00,90", m) == -1, "two meals at the same time");
+  check(parseMeals("1:00,50;2:00,50;3:00,50;4:00,50;5:00,50;6:00,50;7:00,50", m) == -1, "7 meals is too many");
+  check(parseMeals("1:00,50;2:00,50;3:00,50;4:00,50;5:00,50;6:00,50", m) == 6, "6 meals is fine");
+  check(parseMeals("08:00,120x", m) == -1, "junk after a meal");
 
-  n = parseMeals("08:00,1;19:30,2", m);
+  n = parseMeals("08:00,120;19:30,90", m);
   long at0800 = 8 * 3600, at1930 = 19 * 3600 + 30 * 60;
   check(dueMeal(m, n, at0800 - 1, 0) == -1, "07:59:59: nothing due");
   check(dueMeal(m, n, at0800, 0) == 0, "08:00:00: breakfast due");
@@ -42,16 +45,16 @@ int main() {
 
   // Editing the schedule keeps today's given meals
   Meal before[MAX_MEALS], after[MAX_MEALS];
-  int nb = parseMeals("08:00,1;19:30,2", before);
-  int na = parseMeals("06:00,1;08:00,3;19:30,2", after);
+  int nb = parseMeals("08:00,120;19:30,90", before);
+  int na = parseMeals("06:00,40;08:00,150;19:30,90", after);
   unsigned mask = carryDone(before, nb, 1u, after, na);       // breakfast was given
   check(mask == 2u, "08:00 stays given after adding a 06:00 meal");
   check(carryDone(before, nb, 1u, after, 0) == 0, "no meals left: nothing given");
 
   check(sameMeals(before, nb, before, nb), "same list");
   Meal other[MAX_MEALS];
-  int no = parseMeals("08:00,2;19:30,2", other);
-  check(!sameMeals(before, nb, other, no), "different portion = changed");
+  int no = parseMeals("08:00,130;19:30,90", other);
+  check(!sameMeals(before, nb, other, no), "different grams = changed");
 
   printf("%d checks, %d failed\n", checks, failures);
   return failures == 0 ? 0 : 1;

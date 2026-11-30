@@ -55,19 +55,47 @@ object MealApproval {
      * Feed now gives one meal, automatically (no box to type in):
      * the same grams as the Per meal tile (ABF-4.2: daily calories / kcal per gram / meals),
      * or the scheduled meal size while the food label is missing. Null when neither is known.
-     * The meals per day are the meals on the schedule, or the meal limit while there are none.
+     * The day is shared by the meals per day from Settings (the owner's choice), so changing
+     * that number in Settings changes every meal's grams.
      */
     @JvmStatic
     fun feedNowGrams(baseCalories: Int?, activityChange: Double, kcalPerGram: Double,
-                     meals: List<MealPlan.Meal>, mealLimit: Int, vetGramsPerDay: Int?): Int? {
-        val mealsPerDay = if (meals.isEmpty()) mealLimit else meals.size
-        // The vet's amount always comes first
-        if (vetGramsPerDay != null) {
-            perMealFromDaily(vetGramsPerDay, mealsPerDay)?.let { return it }
-        }
-        estimatedPerMeal(baseCalories, activityChange, kcalPerGram, mealsPerDay)
-            ?.takeIf { MealPlan.gramsAreValid(it) }?.let { return it }
-        return MealPlan.sorted(meals).firstOrNull()?.grams
+                     meals: List<MealPlan.Meal>, mealLimit: Int, vetGramsPerDay: Int?): Int? =
+        autoPerMeal(baseCalories, activityChange, kcalPerGram, mealLimit, vetGramsPerDay)
+            ?: MealPlan.sorted(meals).firstOrNull()?.grams
+
+    /**
+     * The grams every meal gets automatically: the vet's amount first, else the app's estimate
+     * (ABF-4.2 with this week's activity, inside ±10%), shared by [mealsPerDay] from Settings.
+     * Null when neither is known or a meal would be outside 10 to 500 g: then the owner types the grams.
+     */
+    @JvmStatic
+    fun autoPerMeal(baseCalories: Int?, activityChange: Double, kcalPerGram: Double,
+                    mealsPerDay: Int, vetGramsPerDay: Int?): Int? {
+        if (vetGramsPerDay != null) perMealFromDaily(vetGramsPerDay, mealsPerDay)?.let { return it }
+        return estimatedPerMeal(baseCalories, activityChange, kcalPerGram, mealsPerDay)
+            ?.takeIf { MealPlan.gramsAreValid(it) }
+    }
+
+    /**
+     * Opening the Feeder page after Settings changed: the meals follow the new numbers.
+     *  - A vet amount is set: every meal = vet grams per day / meals per day.
+     *  - Otherwise, if the meals per day changed (from [oldMealsPerDay]), the same day of food
+     *    is shared again: 1 meal of 130 g at 1 a day -> 3 a day = 43 g each.
+     * Null when nothing changes (or a meal would be outside 10 to 500 g).
+     */
+    @JvmStatic
+    fun followSettings(meals: List<MealPlan.Meal>, oldMealsPerDay: Int, mealsPerDay: Int,
+                       vetGramsPerDay: Int?): List<MealPlan.Meal>? {
+        if (meals.isEmpty() || mealsPerDay < 1) return null
+        val first = MealPlan.sorted(meals).first().grams
+        val each = when {
+            vetGramsPerDay != null -> perMealFromDaily(vetGramsPerDay, mealsPerDay)
+            oldMealsPerDay > 0 && oldMealsPerDay != mealsPerDay -> perMealFromDaily(first * oldMealsPerDay, mealsPerDay)
+            else -> null
+        } ?: return null
+        if (meals.all { it.grams == each }) return null
+        return MealPlan.sorted(meals).map { it.copy(grams = each) }
     }
 
     /**
@@ -104,18 +132,19 @@ object MealApproval {
      * When a meal time is added or removed: the same food for the day, shared again between
      * the new list, so the pet doesn't get double (1 meal of 130 g + a new one = 2 x 65 g).
      * The day's amount comes from the vet's amount, else the app's estimate (with this week's
-     * activity, inside ±10%), else what the meals added up to before ([previousPerDay]).
+     * activity, inside ±10%), shared by [mealsPerDay] from Settings; else what the meals added
+     * up to before ([previousPerDay]), shared by the meals on the list.
      * Not a change of the day's amount, so it doesn't need Approve (ABF-2).
      * If nothing can be shared (first meal, no estimate), the meals stay as typed.
      */
     @JvmStatic
     fun reshare(newMeals: List<MealPlan.Meal>, previousPerDay: Int, baseCalories: Int?, activityChange: Double,
-                kcalPerGram: Double, vetGramsPerDay: Int?): List<MealPlan.Meal> {
+                kcalPerGram: Double, vetGramsPerDay: Int?, mealsPerDay: Int): List<MealPlan.Meal> {
         if (newMeals.isEmpty()) return newMeals
         val count = newMeals.size
-        val perMeal = (if (vetGramsPerDay != null) perMealFromDaily(vetGramsPerDay, count)
-                       else estimatedPerMeal(baseCalories, activityChange, kcalPerGram, count)
-                           ?.takeIf { MealPlan.gramsAreValid(it) })
+        // The automatic amount is shared by the meals per day from Settings (not by how many
+        // times are on the list), so 1 meal with 3 a day in Settings gets a third of the day.
+        val perMeal = autoPerMeal(baseCalories, activityChange, kcalPerGram, mealsPerDay, vetGramsPerDay)
             ?: (if (previousPerDay > 0) perMealFromDaily(previousPerDay, count) else null)
             ?: return newMeals
         return MealPlan.sorted(newMeals).map { it.copy(grams = perMeal) }

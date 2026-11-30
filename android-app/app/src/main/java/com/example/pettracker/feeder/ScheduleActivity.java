@@ -14,6 +14,9 @@ import android.widget.EditText;
 import com.example.pettracker.FeederLink;
 import com.example.pettracker.DailyCalories;
 import com.example.pettracker.GramsPerMeal;
+import com.example.pettracker.ActivityAdjustment;
+import com.example.pettracker.CollarLink;
+import com.example.pettracker.HistoryRange;
 import com.example.pettracker.FoodLabel;
 import com.example.pettracker.DatabaseHelper;
 import com.example.pettracker.PetProfile;
@@ -183,6 +186,7 @@ public class ScheduleActivity extends Activity {
         String uid = FirebaseAuth.getInstance().getUid();
         showDailyCalories(uid);   // ABF-1.3: updated every time the page opens (after a profile edit too)
         showSuggestion();         // ABF-2: the profile or the food label may have changed
+        loadActivity(uid);        // ABF-3: this week's activity from the collar
         if (uid != null) {
             statusCloud = new PetCloudRepository(uid);
             statusListener = statusCloud.listenToFeederStatus(status -> {
@@ -315,8 +319,12 @@ public class ScheduleActivity extends Activity {
     private void showDailyCalories(String uid) {
         TextView value = findViewById(R.id.textDailyCalories);
         PetProfile profile = uid == null ? null : new DatabaseHelper(this).getPetProfile(uid);
-        Integer kcal = DailyCalories.forProfile(profile);
+        Integer kcal = dailyCalories(profile);
         value.setText(kcal == null ? "-- kcal" : kcal + " kcal");
+        // ABF-3: "Calories a day · +5%" when this week's activity changed it
+        String change = ActivityAdjustment.changeText(storage.getActivityChange());
+        ((TextView) findViewById(R.id.textCaloriesLabel)).setText(
+                change.isEmpty() || kcal == null ? "Calories a day" : "Calories a day · " + change);
         if (feedNowAmountText != null) feedNowAmountText.setText(MealApproval.feedNowText(feedNowGrams()));
 
         // ABF-4.2: grams per meal = daily calories / kcal per gram (Settings) / meals per day
@@ -357,15 +365,17 @@ public class ScheduleActivity extends Activity {
         }
         grams.setTextSize(22);
         label.setText("Per meal");
-        GramsPerMeal.Result result = GramsPerMeal.perMeal(kcal, kcalPerGram, mealsPerDay);
-        if (result == null) {
+        // ABF-4.2 with this week's activity, kept inside ±10% of the formula (SIM-1.3 fix)
+        Integer perMeal = MealApproval.estimatedPerMeal(DailyCalories.forProfile(profile),
+                storage.getActivityChange(), kcalPerGram, mealsPerDay);
+        if (perMeal == null) {
             grams.setText("-- g");
             grams.setTextColor(getColor(R.color.text_primary));
             return;
         }
-        grams.setText(result.getGrams() + " g");
+        grams.setText(perMeal + " g");
         // Red when the feeder can't give it (under 10 g or over 500 g a meal)
-        grams.setTextColor(getColor(result.isSafe() ? R.color.text_primary : R.color.heart));
+        grams.setTextColor(getColor(MealPlan.gramsAreValid(perMeal) ? R.color.text_primary : R.color.heart));
     }
 
     private void showBowlWeight(Integer grams) {
@@ -643,10 +653,12 @@ public class ScheduleActivity extends Activity {
         if (new SettingsStorage(this).getVetGramsPerDay() != null) return null;
         String uid = FirebaseAuth.getInstance().getUid();
         PetProfile profile = uid == null ? null : new DatabaseHelper(this).getPetProfile(uid);
-        Integer kcal = DailyCalories.forProfile(profile);
-        // GramsPerMeal with 1 meal a day = the grams for the whole day
-        GramsPerMeal.Result perDay = GramsPerMeal.perMeal(kcal, new SettingsStorage(this).getKcalPerGram(), 1);
-        return perDay == null ? null : perDay.getGrams();
+        // The same grams per meal as the Per meal tile (activity + SIM-1.3 fix), for every meal
+        SettingsStorage settings = new SettingsStorage(this);
+        int mealsPerDay = meals.isEmpty() ? settings.getMealLimit() : meals.size();
+        Integer perMeal = MealApproval.estimatedPerMeal(DailyCalories.forProfile(profile),
+                storage.getActivityChange(), settings.getKcalPerGram(), mealsPerDay);
+        return perMeal == null ? null : perMeal * mealsPerDay;
     }
 
     /** ABF-2.1: shows the suggested amount next to the current one (hidden when nothing to ask). */
@@ -659,6 +671,11 @@ public class ScheduleActivity extends Activity {
         }
         ((TextView) findViewById(R.id.textSuggestedAmount)).setText(suggestion.getSuggestedText());
         ((TextView) findViewById(R.id.textCurrentAmount)).setText(suggestion.getCurrentText());
+        // ABF-3.2: why the amount changed, like "More active this week: +5%"
+        TextView reason = findViewById(R.id.textActivityReason);
+        String why = ActivityAdjustment.reasonText(storage.getActivityChange());
+        reason.setText(why == null ? "" : why);
+        reason.setVisibility(why == null ? View.GONE : View.VISIBLE);
         card.setVisibility(View.VISIBLE);
     }
 
@@ -880,12 +897,45 @@ public class ScheduleActivity extends Activity {
      * UI-8.3: check the daily meal limit from Settings before Feed now.
      * Counts today's meals from Firebase. Without Firebase, uses what the feeder said over Bluetooth.
      */
+    /** ABF-1 calories with ABF-3's change for this week's activity (at most 10%). */
+    private Integer dailyCalories(PetProfile profile) {
+        return ActivityAdjustment.adjustedCalories(DailyCalories.forProfile(profile), storage.getActivityChange());
+    }
+
+    /**
+     * ABF-3.2: loads the last 15 days of the collar's totals and works out this week's change.
+     * Saved so Home uses the same amount. No collar paired: no change.
+     */
+    private void loadActivity(String uid) {
+        if (uid == null) return;
+        String collarId = new CollarLink(this, uid).getCollarId();
+        if (collarId == null) {
+            storage.setActivityChange(0);
+            return;
+        }
+        long now = System.currentTimeMillis();
+        new PetCloudRepository(uid, collarId).loadCollarDays(
+                ActivityAdjustment.firstDayToLoad(now), HistoryRange.INSTANCE.dayKey(now),
+                days -> {
+                    double change = ActivityAdjustment.changeFromDays(days, now);
+                    runOnUiThread(() -> {
+                        if (Math.abs(change - storage.getActivityChange()) > 0.001) {   // saved as a float
+                            storage.setActivityChange(change);
+                            showMeals();          // tiles, suggestion and Feed now use the new amount
+                        }
+                    });
+                    return Unit.INSTANCE;
+                },
+                error -> Unit.INSTANCE);   // offline: keep last week's change
+    }
+
     /** Feed now: one meal, the same grams as the Per meal tile (or the scheduled meal size). */
     private Integer feedNowGrams() {
         String uid = FirebaseAuth.getInstance().getUid();
         PetProfile profile = uid == null ? null : new DatabaseHelper(this).getPetProfile(uid);
         SettingsStorage settings = new SettingsStorage(this);
-        return MealApproval.feedNowGrams(DailyCalories.forProfile(profile), settings.getKcalPerGram(),
+        return MealApproval.feedNowGrams(DailyCalories.forProfile(profile), storage.getActivityChange(),
+                settings.getKcalPerGram(),
                 meals, settings.getMealLimit(), settings.getVetGramsPerDay());
     }
 

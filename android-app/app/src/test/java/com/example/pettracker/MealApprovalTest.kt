@@ -53,22 +53,22 @@ class MealApprovalTest {
     @Test
     fun feedNowGivesThePerMealTileAmount() {
         // 436 kcal / 3.5 kcal/g / 2 meals = 62 g (same as the orange Per meal tile)
-        assertEquals(62, MealApproval.feedNowGrams(436, 3.5, meals, 4, null))
+        assertEquals(62, MealApproval.feedNowGrams(436, 0.0, 3.5, meals, 4, null))
         // No meals yet: divided by the meal limit from Settings (436 / 3.5 / 4 = 31 g)
-        assertEquals(31, MealApproval.feedNowGrams(436, 3.5, emptyList(), 4, null))
+        assertEquals(31, MealApproval.feedNowGrams(436, 0.0, 3.5, emptyList(), 4, null))
     }
 
     @Test
     fun feedNowWithoutFoodLabelUsesTheScheduledMeal() {
-        assertEquals(60, MealApproval.feedNowGrams(436, 0.0, meals, 4, null))
-        assertNull(MealApproval.feedNowGrams(436, 0.0, emptyList(), 4, null))
+        assertEquals(60, MealApproval.feedNowGrams(436, 0.0, 0.0, meals, 4, null))
+        assertNull(MealApproval.feedNowGrams(436, 0.0, 0.0, emptyList(), 4, null))
         assertEquals("Gives one meal: 62 g", MealApproval.feedNowText(62))
     }
 
     @Test
     fun feedNowNeverGivesAnAmountTheFeederRefuses() {
         // 4000 kcal / 3.5 / 2 = 571 g: too much, so it falls back to the scheduled 60 g
-        assertEquals(60, MealApproval.feedNowGrams(4000, 3.5, meals, 4, null))
+        assertEquals(60, MealApproval.feedNowGrams(4000, 0.0, 3.5, meals, 4, null))
     }
 
     // ---------- Amount from the vet ----------
@@ -76,15 +76,15 @@ class MealApprovalTest {
     @Test
     fun vetAmountComesFirst() {
         // Vet says 150 g a day, 2 meals: 75 g each, even though the estimate is 62 g
-        assertEquals(75, MealApproval.feedNowGrams(436, 3.5, meals, 4, 150))
+        assertEquals(75, MealApproval.feedNowGrams(436, 0.0, 3.5, meals, 4, 150))
         // No meals yet: shared by the meal limit (150 / 3 = 50 g)
-        assertEquals(50, MealApproval.feedNowGrams(436, 3.5, emptyList(), 3, 150))
+        assertEquals(50, MealApproval.feedNowGrams(436, 0.0, 3.5, emptyList(), 3, 150))
     }
 
     @Test
     fun vetAmountThatCantBeSharedFallsBack() {
         // 15 g a day for 2 meals = 7.5 g each, too small for the feeder: use the estimate
-        assertEquals(62, MealApproval.feedNowGrams(436, 3.5, meals, 4, 15))
+        assertEquals(62, MealApproval.feedNowGrams(436, 0.0, 3.5, meals, 4, 15))
     }
 
     @Test
@@ -95,5 +95,14 @@ class MealApprovalTest {
         assertNull(MealApproval.vetGramsFromInput("lots"))
         assertEquals(75, MealApproval.perMealFromDaily(150, 2))
         assertNull(MealApproval.perMealFromDaily(1200, 2))       // 600 g a meal
+    }
+
+    // ---------- SIM-1.3 fix in Feed now ----------
+
+    @Test
+    fun feedNowFollowsActivityButStaysInsideTenPercent() {
+        // Charlie at +10% (3.9 kcal/g, 2 meals): 66 g, not 67 g (which would be +10.7%)
+        assertEquals(66, MealApproval.feedNowGrams(472, 0.10, 3.9, meals, 4, null))
+        assertEquals(55, MealApproval.feedNowGrams(472, -0.10, 3.9, meals, 4, null))
     }
 }

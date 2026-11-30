@@ -1,0 +1,252 @@
+{
+  "2026-11-10": {
+    "restingSeconds": 56726,
+    "walkingSeconds": 699,
+    "runningSeconds": 175,
+    "napMinutes": 169,
+    "napCount": 6,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1794330000000
+  },
+  "2026-11-11": {
+    "restingSeconds": 56642,
+    "walkingSeconds": 766,
+    "runningSeconds": 192,
+    "napMinutes": 159,
+    "napCount": 3,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1794416400000
+  },
+  "2026-11-12": {
+    "restingSeconds": 56648,
+    "walkingSeconds": 761,
+    "runningSeconds": 191,
+    "napMinutes": 157,
+    "napCount": 4,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1794502800000
+  },
+  "2026-11-13": {
+    "restingSeconds": 56663,
+    "walkingSeconds": 749,
+    "runningSeconds": 188,
+    "napMinutes": 205,
+    "napCount": 6,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1794589200000
+  },
+  "2026-11-14": {
+    "restingSeconds": 56620,
+    "walkingSeconds": 784,
+    "runningSeconds": 196,
+    "napMinutes": 161,
+    "napCount": 6,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1794675600000
+  },
+  "2026-11-15": {
+    "restingSeconds": 56583,
+    "walkingSeconds": 813,
+    "runningSeconds": 204,
+    "napMinutes": 222,
+    "napCount": 3,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1794762000000
+  },
+  "2026-11-16": {
+    "restingSeconds": 56380,
+    "walkingSeconds": 976,
+    "runningSeconds": 244,
+    "napMinutes": 230,
+    "napCount": 3,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1794848400000
+  },
+  "2026-11-17": {
+    "restingSeconds": 56402,
+    "walkingSeconds": 958,
+    "runningSeconds": 240,
+    "napMinutes": 200,
+    "napCount": 3,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1794934800000
+  },
+  "2026-11-18": {
+    "restingSeconds": 56275,
+    "walkingSeconds": 1060,
+    "runningSeconds": 265,
+    "napMinutes": 155,
+    "napCount": 4,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1795021200000
+  },
+  "2026-11-19": {
+    "restingSeconds": 56363,
+    "walkingSeconds": 989,
+    "runningSeconds": 248,
+    "napMinutes": 168,
+    "napCount": 3,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1795107600000
+  },
+  "2026-11-20": {
+    "restingSeconds": 56253,
+    "walkingSeconds": 1077,
+    "runningSeconds": 270,
+    "napMinutes": 221,
+    "napCount": 4,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1795194000000
+  },
+  "2026-11-21": {
+    "restingSeconds": 56303,
+    "walkingSeconds": 1037,
+    "runningSeconds": 260,
+    "napMinutes": 223,
+    "napCount": 4,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1795280400000
+  },
+  "2026-11-22": {
+    "restingSeconds": 56189,
+    "walkingSeconds": 1128,
+    "runningSeconds": 283,
+    "napMinutes": 220,
+    "napCount": 3,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1795366800000
+  },
+  "2026-11-23": {
+    "restingSeconds": 56087,
+    "walkingSeconds": 1210,
+    "runningSeconds": 303,
+    "napMinutes": 229,
+    "napCount": 4,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1795453200000
+  },
+  "2026-11-24": {
+    "restingSeconds": 56043,
+    "walkingSeconds": 1245,
+    "runningSeconds": 312,
+    "napMinutes": 218,
+    "napCount": 6,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1795539600000
+  },
+  "2026-11-25": {
+    "restingSeconds": 55908,
+    "walkingSeconds": 1353,
+    "runningSeconds": 339,
+    "napMinutes": 209,
+    "napCount": 6,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1795626000000
+  },
+  "2026-11-26": {
+    "restingSeconds": 55952,
+    "walkingSeconds": 1318,
+    "runningSeconds": 330,
+    "napMinutes": 181,
+    "napCount": 4,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1795712400000
+  },
+  "2026-11-27": {
+    "restingSeconds": 55792,
+    "walkingSeconds": 1446,
+    "runningSeconds": 362,
+    "napMinutes": 181,
+    "napCount": 3,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1795798800000
+  },
+  "2026-11-28": {
+    "restingSeconds": 55756,
+    "walkingSeconds": 1475,
+    "runningSeconds": 369,
+    "napMinutes": 217,
+    "napCount": 6,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1795885200000
+  },
+  "2026-11-29": {
+    "restingSeconds": 55591,
+    "walkingSeconds": 1607,
+    "runningSeconds": 402,
+    "napMinutes": 207,
+    "napCount": 5,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1795971600000
+  },
+  "2026-11-30": {
+    "restingSeconds": 55594,
+    "walkingSeconds": 1604,
+    "runningSeconds": 402,
+    "napMinutes": 159,
+    "napCount": 3,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1796058000000
+  },
+  "2026-12-01": {
+    "restingSeconds": 55546,
+    "walkingSeconds": 1643,
+    "runningSeconds": 411,
+    "napMinutes": 171,
+    "napCount": 5,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1796144400000
+  },
+  "2026-12-02": {
+    "restingSeconds": 55586,
+    "walkingSeconds": 1611,
+    "runningSeconds": 403,
+    "napMinutes": 212,
+    "napCount": 6,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1796230800000
+  },
+  "2026-12-03": {
+    "restingSeconds": 55546,
+    "walkingSeconds": 1643,
+    "runningSeconds": 411,
+    "napMinutes": 235,
+    "napCount": 3,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1796317200000
+  },
+  "2026-12-04": {
+    "restingSeconds": 55196,
+    "walkingSeconds": 1923,
+    "runningSeconds": 481,
+    "napMinutes": 223,
+    "napCount": 5,
+    "napping": false,
+    "napEndedAt": 0,
+    "updatedAt": 1796403600000
+  }
+}

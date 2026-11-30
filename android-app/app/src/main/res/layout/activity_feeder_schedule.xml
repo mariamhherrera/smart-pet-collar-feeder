@@ -217,6 +217,7 @@
                     android:layout_marginEnd="6dp">
 
                     <TextView
+                        android:id="@+id/textCaloriesLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Calories a day"
@@ -398,6 +399,19 @@
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:layout_marginTop="4dp" />
+
+                <!-- ABF-3: why the amount changed this week (hidden when it didn't) -->
+                <TextView
+                    android:id="@+id/textActivityReason"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    style="@style/Pt.Body"
+                    android:textColor="@color/primary_dark"
+                    android:fontFamily="@font/plus_jakarta_sans_bold"
+                    android:textSize="13sp"
+                    android:layout_marginTop="4dp"
+                    android:visibility="gone" />
 
                 <LinearLayout
                     android:layout_width="match_parent"

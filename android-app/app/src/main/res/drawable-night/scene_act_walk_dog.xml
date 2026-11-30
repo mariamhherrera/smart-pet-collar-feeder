@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Activity card at night, walking (dog): a park with a tree. Drawn for 358 x 120; the Home page crops it to fit (centerCrop). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="358dp"
+    android:height="120dp"
+    android:viewportWidth="358"
+    android:viewportHeight="120">
+  <path android:fillColor="#0F2A3A" android:pathData="M0,0h358v120h-358z"/>
+  <path android:fillColor="#14532D" android:pathData="M0,100c90,-16 200,-20 358,-6v26H0z"/>
+  <path android:fillColor="#A16207" android:pathData="M310,52h0a2,2 0,0 1,2,2v30a2,2 0,0 1,-2,2h-0a2,2 0,0 1,-2,-2v-30a2,2 0,0 1,2,-2z"/>
+  <path android:fillColor="#15803D" android:pathData="M296,48a14,14 0,1 0,28,0a14,14 0,1 0,-28,0z"/>
+</vector>

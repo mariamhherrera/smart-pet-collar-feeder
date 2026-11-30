@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sleepy cat: shown on the Collar page while waiting for the collar, when the pet is a cat. Original drawing made for PetTracker. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp"
+    android:height="60dp"
+    android:viewportWidth="96"
+    android:viewportHeight="80">
+  <path android:fillColor="@color/card_border" android:pathData="M14,72a34,5 0,1 0,68,0a34,5 0,1 0,-68,0z"/>
+  <path android:fillColor="#9CA3AF" android:pathData="M22 44L18 22L36 34z"/>
+  <path android:fillColor="#9CA3AF" android:pathData="M74 44L78 22L60 34z"/>
+  <path android:fillColor="#F9A8D4" android:pathData="M24 38L22 28L31 34z"/>
+  <path android:fillColor="#F9A8D4" android:pathData="M72 38L74 28L65 34z"/>
+  <path android:fillColor="#9CA3AF" android:pathData="M18 60c0-16 13-28 30-28s30 12 30 28c0 6-5 10-11 10H29c-6 0-11-4-11-10z"/>
+  <path android:strokeColor="#6B7280" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M44 34l1.5 6M48 33v6.5M52 34l-1.5 6"/>
+  <path android:fillColor="#F3F4F6" android:pathData="M37,59a11,8 0,1 0,22,0a11,8 0,1 0,-22,0z"/>
+  <path android:strokeColor="#2D2A2E" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M34 49q4 3 8 0M54 49q4 3 8 0"/>
+  <path android:fillColor="#F472B6" android:pathData="M45.5 55h5l-2.5 3z"/>
+  <path android:strokeColor="#6B7280" android:strokeWidth="1.2" android:strokeLineCap="round" android:pathData="M36 58h-12M36 61l-11 3M60 58h12M60 61l11 3"/>
+  <path android:fillColor="@color/primary" android:pathData="M80,12h7l-7,8h7v2h-10l7,-8h-6z"/>
+  <group android:translateX="-2" android:translateY="-15">
+    <path android:fillColor="@color/primary" android:fillAlpha="0.6" android:pathData="M70,24h5l-5,6h5v1.5h-7l5,-6h-4z"/>
+  </group>
+</vector>

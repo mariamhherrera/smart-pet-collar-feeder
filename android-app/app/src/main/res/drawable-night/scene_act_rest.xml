@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Activity card at night, resting: a cozy evening with a cushion. Drawn for 358 x 120; the Home page crops it to fit (centerCrop). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="358dp"
+    android:height="120dp"
+    android:viewportWidth="358"
+    android:viewportHeight="120">
+  <path android:fillColor="#1E2347" android:pathData="M0,0h358v120h-358z"/>
+  <path android:fillColor="#3B4170" android:pathData="M210,86h128a20,20 0,0 1,20,20v0a20,20 0,0 1,-20,20h-128a20,20 0,0 1,-20,-20v-0a20,20 0,0 1,20,-20z"/>
+</vector>

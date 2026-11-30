@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dog running after a tennis ball, for the Activity card on Home (PetPictures). Original drawing made for PetTracker. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="130dp"
+    android:height="91dp"
+    android:viewportWidth="120"
+    android:viewportHeight="84">
+  <path android:fillColor="#000000" android:strokeColor="#FDBA74" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M6 40h16M2 50h18M8 60h12"/>
+  <path android:strokeColor="#A86532" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M30 42c-10-2-16-8-14-14"/>
+  <group android:rotation="50" android:pivotX="33" android:pivotY="52">
+    <path android:fillColor="#A86532" android:pathData="M33.5,52h0a3.5,3.5 0,0 1,3.5,3.5v17a3.5,3.5 0,0 1,-3.5,3.5h-0a3.5,3.5 0,0 1,-3.5,-3.5v-17a3.5,3.5 0,0 1,3.5,-3.5z"/>
+  </group>
+  <group android:rotation="-50" android:pivotX="85" android:pivotY="52">
+    <path android:fillColor="#A86532" android:pathData="M85.5,52h0a3.5,3.5 0,0 1,3.5,3.5v17a3.5,3.5 0,0 1,-3.5,3.5h-0a3.5,3.5 0,0 1,-3.5,-3.5v-17a3.5,3.5 0,0 1,3.5,-3.5z"/>
+  </group>
+  <group android:rotation="-6" android:pivotX="60" android:pivotY="48">
+    <path android:fillColor="#E3A15A" android:pathData="M29,48a31,12 0,1 0,62,0a31,12 0,1 0,-62,0z"/>
+  </group>
+  <group android:rotation="40" android:pivotX="43" android:pivotY="54">
+    <path android:fillColor="#E3A15A" android:pathData="M43.5,54h0a3.5,3.5 0,0 1,3.5,3.5v17a3.5,3.5 0,0 1,-3.5,3.5h-0a3.5,3.5 0,0 1,-3.5,-3.5v-17a3.5,3.5 0,0 1,3.5,-3.5z"/>
+  </group>
+  <group android:rotation="-35" android:pivotX="79" android:pivotY="52">
+    <path android:fillColor="#E3A15A" android:pathData="M79.5,52h0a3.5,3.5 0,0 1,3.5,3.5v17a3.5,3.5 0,0 1,-3.5,3.5h-0a3.5,3.5 0,0 1,-3.5,-3.5v-17a3.5,3.5 0,0 1,3.5,-3.5z"/>
+  </group>
+  <path android:fillColor="#E3A15A" android:pathData="M81,32a13,13 0,1 0,26,0a13,13 0,1 0,-26,0z"/>
+  <path android:fillColor="#FCEBD2" android:pathData="M96,36a8,6 0,1 0,16,0a8,6 0,1 0,-16,0z"/>
+  <path android:fillColor="#2D2A2E" android:pathData="M107.6,34a2.4,2.4 0,1 0,4.8,0a2.4,2.4 0,1 0,-4.8,0z"/>
+  <path android:fillColor="#2D2A2E" android:pathData="M94,28a2,2 0,1 0,4,0a2,2 0,1 0,-4,0z"/>
+  <path android:fillColor="#A86532" android:pathData="M86 22c-10 0-14 4-14 8 5 0 10-3 13-6z"/>
+  <path android:strokeColor="#F27F7F" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M100 42q4 4 8 0"/>
+  <path android:fillColor="#FDE047" android:pathData="M107,74a6,6 0,1 0,12,0a6,6 0,1 0,-12,0z"/>
+  <path android:strokeColor="#EAB308" android:strokeWidth="1.2" android:strokeLineCap="round" android:pathData="M108.6,71.2q4.4,2.8 8.8,0M108.6,76.8q4.4,-2.8 8.8,0"/>
+</vector>

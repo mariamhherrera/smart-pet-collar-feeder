@@ -450,28 +450,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <!-- Just the title, no icon: the dog or cat symbol after the word says it all -->
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:text="Activity now"
+                    style="@style/Pt.Label" />
 
-                    <ImageView
-                        style="@style/Pt.Icon"
-                        android:background="@drawable/bg_icon_teal"
-                        android:src="@drawable/ic_directions_run"
-                        android:tint="@color/primary"
-                        android:contentDescription="Activity" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Activity now"
-                        style="@style/Pt.Label"
-                        android:layout_marginStart="10dp" />
-                </LinearLayout>
-
-                <!-- Sleepy dog, shown instead of the activity while waiting for the collar (or no collar linked) -->
+                <!-- Sleepy dog (or cat, PetPictures), shown instead of the activity while waiting for the collar (or no collar linked) -->
                 <LinearLayout
                     android:id="@+id/layoutCollarWaiting"
                     android:layout_width="match_parent"
@@ -513,7 +499,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- The word, then the dog symbol (resting / walking / running) right after it, no circle -->
+                <!-- The word, then the dog or cat symbol (resting / walking / running) right after it, no circle -->
                 <LinearLayout
                     android:id="@+id/rowCollarActivity"
                     android:layout_width="match_parent"

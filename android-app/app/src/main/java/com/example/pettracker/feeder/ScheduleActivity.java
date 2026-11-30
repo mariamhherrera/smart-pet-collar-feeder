@@ -336,7 +336,7 @@ public class ScheduleActivity extends Activity {
         feederLink.findFeederThatIsOn(found -> {
             showStyledDialog("Pair feeder",
                     found != null
-                            ? "Feeder found nearby. Tap Pair to link it to your account."
+                            ? "Feeder found nearby. Tap Pair to add it to your account."
                             : "No feeder found. Make sure it's on and connected to Wi-Fi, or type its ID.",
                     found != null ? found : "",
                     "Pair",
@@ -427,7 +427,7 @@ public class ScheduleActivity extends Activity {
 
         title.setText("Pair feeder");
         message.setText(foundId != null
-                ? "Feeder found nearby. Tap Pair to link it to your account."
+                ? "Feeder found nearby. Tap Pair to add it to your account."
                 : "Type your feeder's ID from the Serial Monitor.");
         if (foundId != null) input.setText(foundId);
         confirm.setText("Pair");

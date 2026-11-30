@@ -168,7 +168,7 @@
                     android:layout_marginBottom="4dp"/>
             </LinearLayout>
 
-            <!-- ===== Collar (COM-4): linked collar, Change collar / Unlink, or Pair collar ===== -->
+            <!-- ===== Collar (COM-4): paired collar, Change collar / Unpair, or Pair collar ===== -->
             <LinearLayout
                 android:id="@+id/cardCollar"
                 style="@style/Pt.Card"
@@ -275,7 +275,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="No collar linked"
+                        android:text="No collar paired"
                         style="@style/Pt.Title" />
 
                     <TextView

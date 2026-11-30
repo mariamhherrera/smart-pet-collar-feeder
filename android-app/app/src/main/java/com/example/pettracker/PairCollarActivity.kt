@@ -25,7 +25,7 @@ import java.util.Date
  *  1. Looking for the collar: listens for collars that sent data in the last minute
  *     (collars/<ID>/seenAt). The owner can also type the ID from the sticker.
  *  2. Collar found: shows the ID, online, battery and signal.
- *     "Link to Max" saves the link, "Not my collar" goes back to looking.
+ *     "Pair with Max" saves the pairing, "Not my collar" goes back to looking.
  *
  * Errors (COM-4.3): wrong ID, collar never connected, linked to another account,
  * or Firebase failed. Every error lets the owner try again.
@@ -86,7 +86,7 @@ class PairCollarActivity : Activity() {
         link = CollarLink(this, uid)
         DatabaseHelper(this).getPetProfile(uid)?.name?.let { petName = it }
 
-        // "Change collar": the collar that is linked now should not be "found" again
+        // "Change collar": the collar that is paired now should not be "found" again
         link.collarId?.let { skipped.add(it) }
 
         findViewById<Button>(R.id.buttonPairMain).setOnClickListener {
@@ -169,7 +169,7 @@ class PairCollarActivity : Activity() {
         showFound(collar.id)
     }
 
-    /** "Link collar" with a typed ID: check it, then show it as found. */
+    /** "Pair collar" with a typed ID: check it, then show it as found. */
     private fun checkTypedId() {
         val typed = findViewById<EditText>(R.id.editCollarId).text.toString()
         if (typed.isBlank()) {
@@ -190,7 +190,7 @@ class PairCollarActivity : Activity() {
                         collar == null -> showError("No collar with the ID $id has connected yet. " +
                             "Turn it on, make sure it is on Wi-Fi, and try again.")
                         collar.owner != null && collar.owner != uid ->
-                            showError("This collar is linked to another account.")
+                            showError("This collar is paired with another account.")
                         else -> showFound(id)
                     }
                 }
@@ -206,7 +206,7 @@ class PairCollarActivity : Activity() {
         findViewById<View>(R.id.layoutSearch).visibility = View.GONE
         findViewById<View>(R.id.layoutFound).visibility = View.VISIBLE
         findViewById<TextView>(R.id.textFoundId).text = id
-        findViewById<TextView>(R.id.textFoundQuestion).text = "Link this collar to $petName?"
+        findViewById<TextView>(R.id.textFoundQuestion).text = "Pair this collar with $petName?"
         findViewById<TextView>(R.id.textFoundNote).text = "Readings from other collars will not show for $petName."
         findViewById<Button>(R.id.buttonPairMain).text = "Pair with $petName"
         findViewById<Button>(R.id.buttonPairSecond).text = "Not my collar"
@@ -253,9 +253,9 @@ class PairCollarActivity : Activity() {
             runOnUiThread {
                 setBusy(false)
                 if (error != null) {
-                    showError("$error Tap \"Link to $petName\" to try again.")
+                    showError("$error Tap \"Pair with $petName\" to try again.")
                 } else {
-                    Toast.makeText(this, "Collar $id linked to $petName", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Collar $id paired with $petName", Toast.LENGTH_SHORT).show()
                     done()
                 }
             }

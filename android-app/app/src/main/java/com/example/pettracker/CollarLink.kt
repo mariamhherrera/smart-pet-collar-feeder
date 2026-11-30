@@ -59,7 +59,7 @@ class CollarLink(context: Context, private val uid: String) {
                 override fun onDataChange(snapshot: DataSnapshot) {
                     val owner = snapshot.value as? String
                     if (owner != null && owner != uid) {
-                        onDone("This collar is linked to another account. Unlink it there first.")
+                        onDone("This collar is paired with another account. Unpair it there first.")
                         return
                     }
                     val changes = mutableMapOf<String, Any?>(
@@ -115,7 +115,7 @@ class CollarLink(context: Context, private val uid: String) {
                 if (answered) return@addOnFailureListener
                 answered = true
                 waitTooLong.removeCallbacksAndMessages(null)
-                onDone("Could not save the link: ${error.localizedMessage ?: "Firebase error"}")
+                onDone("Could not save the pairing: ${error.localizedMessage ?: "Firebase error"}")
             }
     }
 

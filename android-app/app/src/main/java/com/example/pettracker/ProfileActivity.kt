@@ -129,7 +129,7 @@ class ProfileActivity : Activity() {
             ?: database.getPetProfile(auth.currentUser?.uid ?: "")?.name
             ?: "your pet"
 
-    /** "PC-3C71F2 · Linked to Max · Online", with Change collar and Unlink. Or "No collar linked". */
+    /** "Paired with Max" and "Online" on the next line, with Change collar and Unpair. Or "No collar paired". */
     private fun showCollar(id: String?) {
         stopWatchingCollar()
         findViewById<View>(R.id.layoutCollarLinked).visibility = if (id != null) View.VISIBLE else View.GONE
@@ -144,7 +144,7 @@ class ProfileActivity : Activity() {
     private fun showCollarStatus(reading: CollarReading?) {
         val online = CollarPairing.isOnline(reading?.timeMillis, System.currentTimeMillis())
         val status = findViewById<TextView>(R.id.textProfileCollarStatus)
-        status.text = "Linked to ${petName()} · " + if (online) "Online" else "Offline"
+        status.text = "Paired with ${petName()}\n" + if (online) "Online" else "Offline"
         status.setTextColor(getColor(if (online) R.color.primary else R.color.text_secondary))
     }
 

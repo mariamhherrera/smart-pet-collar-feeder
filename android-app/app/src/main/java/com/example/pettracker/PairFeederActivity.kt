@@ -24,7 +24,7 @@ import java.util.Date
  *     (feeders/<ID>/seenAt, written every 30 s once the feeder is on Wi-Fi).
  *     The owner can also type the ID from the Serial Monitor.
  *  2. Feeder found: shows the ID and whether it is online.
- *     "Link feeder" pairs it, "Not my feeder" goes back to looking.
+ *     "Pair feeder" pairs it, "Not my feeder" goes back to looking.
  *
  * Errors: wrong ID, feeder never connected, paired with another account,
  * or Firebase failed. Every error lets the owner try again.
@@ -129,7 +129,7 @@ class PairFeederActivity : Activity() {
         findViewById<View>(R.id.layoutSearch).visibility = View.VISIBLE
         findViewById<View>(R.id.layoutFound).visibility = View.GONE
         findViewById<TextView>(R.id.textSearching).text = "Looking for your feeder…"
-        findViewById<Button>(R.id.buttonPairMain).text = "Link feeder"
+        findViewById<Button>(R.id.buttonPairMain).text = "Pair feeder"
         val setup = intent.getBooleanExtra(EXTRA_SETUP, false)
         findViewById<Button>(R.id.buttonPairSecond).text = if (setup) "Skip for now" else "Cancel"
         hideError()
@@ -141,7 +141,7 @@ class PairFeederActivity : Activity() {
         showFound(feeder.id)
     }
 
-    /** "Link feeder" with a typed ID: check it, then show it as found. */
+    /** "Pair feeder" with a typed ID: check it, then show it as found. */
     private fun checkTypedId() {
         val typed = findViewById<EditText>(R.id.editFeederId).text.toString()
         if (typed.isBlank()) {
@@ -179,7 +179,7 @@ class PairFeederActivity : Activity() {
         findViewById<View>(R.id.layoutSearch).visibility = View.GONE
         findViewById<View>(R.id.layoutFound).visibility = View.VISIBLE
         findViewById<TextView>(R.id.textFoundId).text = id
-        findViewById<Button>(R.id.buttonPairMain).text = "Link feeder"
+        findViewById<Button>(R.id.buttonPairMain).text = "Pair feeder"
         findViewById<Button>(R.id.buttonPairSecond).text = "Not my feeder"
         hideError()
         showFoundStatus()
@@ -222,7 +222,7 @@ class PairFeederActivity : Activity() {
             runOnUiThread {
                 setBusy(false)
                 if (error != null) {
-                    showError("$error Tap \"Link feeder\" to try again.")
+                    showError("$error Tap \"Pair feeder\" to try again.")
                 } else {
                     Toast.makeText(this, "Feeder $id paired", Toast.LENGTH_SHORT).show()
                     finish()

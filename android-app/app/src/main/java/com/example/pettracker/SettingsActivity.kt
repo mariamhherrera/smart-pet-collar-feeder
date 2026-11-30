@@ -127,7 +127,7 @@ class SettingsActivity : Activity() {
     private fun setHomeFromCollar() {
         val uid = auth.currentUser?.uid ?: return
         val collarId = CollarLink(this, uid).collarId ?: run {
-            Toast.makeText(this, "No collar linked. Pair it in the pet profile first.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "No collar paired. Pair it in the pet profile first.", Toast.LENGTH_LONG).show()
             return
         }
         PetCloudRepository(uid, collarId).loadLatestCollar(

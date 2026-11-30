@@ -99,7 +99,7 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
      * and ignores a command older than 1 minute. [onDone] gets null when it worked.
      */
     fun sendFindMyPet(on: Boolean, onDone: (String?) -> Unit) {
-        val id = collarId ?: run { onDone("No collar linked"); return }
+        val id = collarId ?: run { onDone("No collar paired"); return }
         root.child("collars").child(id).child("find")
             .setValue(mapOf("on" to on, "at" to ServerValue.TIMESTAMP))
             .addOnSuccessListener { onDone(null) }

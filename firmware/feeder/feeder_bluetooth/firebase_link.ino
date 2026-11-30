@@ -14,18 +14,12 @@
 
   What it does once signed in to Firebase (as the pet owner, like the app):
     every 3 s   reads owners/<you>/feeder/commands. For each new command:
-                  FEED_NOW      -> gives the portion, then marks the command "done" or "failed"
+                  FEED_NOW      -> gives targetGrams (ABF-4), then marks the command "done" or "failed"
                                    and its meal in feeder/feedings "fed" or "failed"
-                  SET_SCHEDULE  -> saves the new list of daily meals (up to 6)
-    every 60 s  reads the meal limit (settings/mealLimit) and the meals (feeder/schedule)
+                  SET_SCHEDULE  -> saves the new daily time and targetGrams
+    every 60 s  reads the meal limit (settings/mealLimit) and the schedule (feeder/schedule)
     every 30 s  writes feeder/status: connected, lastSeen, foodPercent, feedsToday, mealLimit
-    scheduled meal: adds it to feeder/feedings as "fed" or "failed"
-
-  feeder/schedule looks like this (written by the Feeder page of the app):
-    { "enabled": true, "meals": [ {"hour": 8, "minute": 0, "portion": 1},
-                                  {"hour": 19, "minute": 30, "portion": 2} ] }
-  An older app writes one meal as { "enabled": true, "hour": 8, "minute": 0, "portion": 1 }:
-  that still works.
+    scheduled meal: marks the planned meal "fed" or "failed" (or adds a new one)
 
   A command is only done once: the newest command already handled is kept in flash, so a
   restart never gives the same meal twice. Commands older than 10 minutes are not fed
@@ -56,6 +50,7 @@ String feederId = "";     // COM-7: PF-XXXXXX, made from the chip
 
 
 String lastCommandKey = "";           // newest command already handled (also in flash)
+String nextScheduledFeedingId = "";   // the planned meal the app made for the next scheduled feed
 bool timeFromInternet = false;
 bool everOnline = false;              // signed in to Firebase at least once
 bool backupMode = false;              // Wi-Fi gave up, Bluetooth is on
@@ -238,35 +233,6 @@ void markCommand(const String &key, const char *status, const String &result) {
   firebaseWrite("PATCH", ownerPath("feeder/commands/" + key), json);
 }
 
-// Reads the meals from feeder/schedule or a SET_SCHEDULE command, sorted by time.
-// Returns how many (0 = no meals or schedule turned off), or -1 if something is wrong.
-int mealsFromJson(JsonObject schedule, Meal out[]) {
-  if (!(schedule["enabled"] | true)) return 0;
-  JsonVariant list = schedule["meals"];
-  if (list.isNull()) {
-    // Older app: one meal, or nothing at all
-    if (schedule["hour"].isNull()) return 0;
-    out[0] = {schedule["hour"] | -1, schedule["minute"] | -1, schedule["portion"] | 2};
-    return mealIsValid(out[0]) ? 1 : -1;
-  }
-  // Firebase sends a list as an array, or as an object {"0": {...}, "1": {...}}: read both
-  char text[160] = "";
-  int count = 0;
-  auto addMeal = [&](JsonVariant meal) {
-    int used = strlen(text);
-    snprintf(text + used, sizeof(text) - used, "%s%d:%d,%d", count == 0 ? "" : ";",
-             meal["hour"] | -1, meal["minute"] | -1, meal["portion"] | 2);
-    count++;
-  };
-  if (list.is<JsonArray>()) {
-    for (JsonVariant meal : list.as<JsonArray>()) if (!meal.isNull()) addMeal(meal);
-  } else if (list.is<JsonObject>()) {
-    for (JsonPair pair : list.as<JsonObject>()) addMeal(pair.value());
-  }
-  if (count > MAX_MEALS) return -1;
-  return parseMeals(text, out);     // checks each meal and sorts them
-}
-
 // Handles one new command from the app
 void runCommand(const String &key, JsonObject command) {
   String type = command["type"] | "";
@@ -284,23 +250,33 @@ void runCommand(const String &key, JsonObject command) {
   }
 
   if (type == "FEED_NOW") {
-    int portion = command["portion"] | 2;
-    if (portion < 1 || portion > 3) portion = 2;
-    String result = tryToFeed(portion, true);     // same rules as Bluetooth
+    int grams = command["targetGrams"] | 0;       // ABF-4
+    if (!validMealGrams(grams)) {
+      markCommand(key, "failed", "ERR BAD FEED");
+      if (feedingId.length() > 0)
+        sendOrKeep("PATCH", ownerPath("feeder/feedings/" + feedingId), mealResultJson("ERR BAD FEED"));
+      return;
+    }
+    String result = tryToFeed(grams, true);       // same rules as Bluetooth
     reply("FIREBASE " + result);
     markCommand(key, result.startsWith("OK") ? "done" : "failed", result);
     if (feedingId.length() > 0)
       sendOrKeep("PATCH", ownerPath("feeder/feedings/" + feedingId), mealResultJson(result));
     lastStatusMs = 0;                               // send the new status right away
   } else if (type == "SET_SCHEDULE") {
-    Meal newMeals[MAX_MEALS];
-    int count = mealsFromJson(command, newMeals);
-    if (count < 0) {
+    int hour = command["hour"] | -1;
+    int minute = command["minute"] | -1;
+    int grams = command["targetGrams"] | 0;       // ABF-4
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || !validMealGrams(grams)) {
       markCommand(key, "failed", "ERR BAD SCHEDULE");
       return;
     }
-    saveMeals(newMeals, count);
-    String result = "OK MEALS " + String(mealCount);
+    saveSchedule(hour, minute, grams);
+    if (feedingId.length() > 0) {
+      nextScheduledFeedingId = feedingId;
+      storage.putString("nextFeed", feedingId);
+    }
+    String result = "OK SCHEDULE " + twoDigits(hour) + ":" + twoDigits(minute) + " " + String(grams) + "G";
     reply("FIREBASE " + result);
     markCommand(key, "done", result);
   } else {
@@ -350,14 +326,24 @@ void checkSettings() {
   }
   if (firebaseRequest("GET", ownerPath("feeder/schedule"), "", "", response) == 200) {
     JsonDocument schedule;
-    if (!deserializeJson(schedule, response) && schedule.is<JsonObject>()) {
-      Meal newMeals[MAX_MEALS];
-      int count = mealsFromJson(schedule.as<JsonObject>(), newMeals);
-      if (count >= 0) saveMeals(newMeals, count);
+    if (!deserializeJson(schedule, response) && schedule.is<JsonObject>()
+        && (schedule["enabled"] | true)) {
+      int hour = schedule["hour"] | -1;
+      int minute = schedule["minute"] | -1;
+      int grams = schedule["targetGrams"] | 0;     // ABF-4
+      if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 && validMealGrams(grams)) {
+        bool changed = !hasSchedule || hour != scheduleHour || minute != scheduleMinute
+                       || grams != scheduleGrams;
+        saveSchedule(hour, minute, grams);
+        String planned = schedule["nextFeedingId"] | "";
+        if (changed && planned.length() > 0) {
+          nextScheduledFeedingId = planned;
+          storage.putString("nextFeed", planned);
+        }
+      }
     }
   }
 }
-
 // COM-7: tells the app this feeder is on (feeders/<ID>/device and seenAt)
 void sendSeen() {
   lastSeenMs = millis();
@@ -396,8 +382,10 @@ void sendStatus() {
   status["mealLimit"] = dailyLimit;
   if (foodLevel >= 0) status["foodPercent"] = foodLevel;
   status["bowlGrams"] = (int)(currentBowlGrams + 0.5);  // FD-3
-  if (mealCount > 0) status["schedule"] = mealsText();
-  status["mealCount"] = mealCount;
+  if (hasSchedule) {
+    status["schedule"] = twoDigits(scheduleHour) + ":" + twoDigits(scheduleMinute);
+    status["scheduleGrams"] = scheduleGrams;   // ABF-4
+  }
   status["timeFromInternet"] = timeFromInternet;
   String json;
   serializeJson(status, json);
@@ -416,6 +404,7 @@ void firebaseSetup() {
   feederId = makeFeederId();
   Serial.println("Feeder ID: " + feederId + "  (pair it on the Feeder page of the app)");
   lastCommandKey = storage.getString("lastCmd", "");
+  nextScheduledFeedingId = storage.getString("nextFeed", "");
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   configTzTime(FEEDER_TIME_ZONE, "pool.ntp.org", "time.google.com");
@@ -497,32 +486,30 @@ void firebaseLoop() {
 }
 
 // The scheduled meal was given (or not): save it in feeder/feedings
-void reportScheduledMeal(String result, int portion) {
+void reportScheduledMeal(String result) {
 #if USE_WIFI
-  if (fbUid.length() == 0) return;                  // not paired: no owner to save it for
-  JsonDocument meal;
-  long long now = epochMsNow();
-  if (now > 0) meal["time"] = now;
-  else meal["time"][".sv"] = "timestamp";
-  meal["portion"] = portion;
-  meal["source"] = "scheduled";
-  meal["status"] = result.startsWith("OK") ? "fed" : "failed";
-  meal["result"] = result;
-  String json;
-  serializeJson(meal, json);
-  sendOrKeep("POST", ownerPath("feeder/feedings"), json);
+  if (fbUid.length() == 0) return;                  // never signed in: nothing to update
+  if (nextScheduledFeedingId.length() > 0) {
+    // The planned meal the app made when the schedule was saved
+    sendOrKeep("PATCH", ownerPath("feeder/feedings/" + nextScheduledFeedingId), mealResultJson(result));
+    nextScheduledFeedingId = "";
+    storage.putString("nextFeed", "");
+  } else {
+    // The next days: a new meal
+    JsonDocument meal;
+    long long now = epochMsNow();
+    if (now > 0) meal["time"] = now;
+    else meal["time"][".sv"] = "timestamp";
+    meal["targetGrams"] = scheduleGrams;
+    meal["source"] = "scheduled";
+    meal["status"] = result.startsWith("OK") ? "fed" : "failed";
+    meal["result"] = result;
+    meal["grams"] = (int)(lastDispensedGrams + 0.5);
+    meal["updatedAt"][".sv"] = "timestamp";   // SIM-2: a late upload still gets its alert
+    String json;
+    serializeJson(meal, json);
+    sendOrKeep("POST", ownerPath("feeder/feedings"), json);
+  }
   lastStatusMs = 0;
 #endif
-}
-
-// Today's date as a number (changes every day), or -1 while the date is not known.
-// Only Wi-Fi gives the date: Bluetooth (TIME,HH:MM:SS) only gives the time of day.
-int todayNumber() {
-#if USE_WIFI
-  if (timeFromInternet) {
-    struct tm now;
-    if (getLocalTime(&now, 0)) return (now.tm_year + 1900) * 1000 + now.tm_yday;
-  }
-#endif
-  return -1;
 }

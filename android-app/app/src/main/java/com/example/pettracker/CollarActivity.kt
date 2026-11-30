@@ -50,7 +50,8 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
     private var collarListener: ValueEventListener? = null
     private var dayListener: ValueEventListener? = null   // COL-10.3: today's sleep, live
     private var petName = "Your pet"
-    private var napPulse: ObjectAnimator? = null          // the moon gently "breathes" while napping
+    private var napPulse: ObjectAnimator? = null
+    private var findPulse: ObjectAnimator? = null         // Find my pet button gently "beats" while beeping          // the moon gently "breathes" while napping
     private var collarId: String? = null      // the collar linked to the pet (COM-4)
     private var resumed = false
     private var shownActivity: String? = null  // to "pop" the symbol only when it changes
@@ -99,6 +100,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
 
         // COL-12.2: Find my pet / Stop
         findViewById<Button>(R.id.buttonFindPet).setOnClickListener {
+            it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
             val cloud = cloud ?: return@setOnClickListener
             val start = !finding
             showFinding(start)
@@ -166,7 +168,42 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
             else "The collar flashes, then beeps softly for 30 seconds"
         clockHandler.removeCallbacks(findOver)
         if (on) clockHandler.postDelayed(findOver, 30_000L)
+
+        // Gentle pulse on the button while the collar is beeping
+        val button = findViewById<Button>(R.id.buttonFindPet)
+        findPulse?.cancel()
+        findPulse = null
+        button.scaleX = 1f
+        button.scaleY = 1f
+        if (on) {
+            findPulse = ObjectAnimator.ofPropertyValuesHolder(button,
+                android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.04f),
+                android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.04f)).apply {
+                duration = 600
+                repeatMode = ValueAnimator.REVERSE
+                repeatCount = ValueAnimator.INFINITE
+                start()
+            }
+        }
     }
+
+    /**
+     * Sleepy dog instead of the activity: while waiting for the first reading, or with no collar linked.
+     * (When the collar goes offline, its last activity stays on screen, like before.)
+     */
+    private fun showWaiting(on: Boolean, title: String = "", detail: String = "") {
+        findViewById<View>(R.id.layoutCollarWaiting).visibility = if (on) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.rowCollarActivity).visibility = if (on) View.GONE else View.VISIBLE
+        textMotion.visibility = if (on) View.GONE else View.VISIBLE
+        if (on) {
+            findViewById<TextView>(R.id.textWaitingTitle).text = title
+            findViewById<TextView>(R.id.textWaitingDetail).text = detail
+        }
+    }
+
+    /** The pet's name for friendly messages, "your pet" if there is no profile. */
+    private fun petNameOrDefault(): String =
+        FirebaseAuth.getInstance().currentUser?.uid?.let { DatabaseHelper(this).getPetProfile(it)?.name } ?: "your pet"
 
     /** The button only works when a collar is linked to the pet. */
     private fun setFindButton(enabled: Boolean) {
@@ -276,6 +313,8 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
         dayListener?.let { cloud?.removeDayListener(it) }
         dayListener = null
         stopNapPulse()
+        findPulse?.cancel()
+        findPulse = null
         cloud = null
     }
 
@@ -284,6 +323,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
         textStatus.setTextColor(getColor(R.color.text_secondary))
         findViewById<TextView>(R.id.textCollarActivity).text = "No collar linked"
         showActivitySymbol(null)
+        showWaiting(true, "No collar linked yet", "Pair it in the pet profile (top right)")
         textMotion.text = ""
         for (id in listOf(R.id.textMinutesResting, R.id.textMinutesWalking, R.id.textMinutesRunning)) {
             findViewById<TextView>(id).text = "-- min"
@@ -311,9 +351,16 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
         if (reading.hasLocation()) lastLocation = reading
         showLocation()
 
-        // Battery, once the collar sends it
-        findViewById<TextView>(R.id.textCollarBattery).text =
-            reading.battery?.let { "$it%" } ?: "--%"
+        // Battery, once the collar sends it: little icon (green / orange / red) + %
+        val batteryText = findViewById<TextView>(R.id.textCollarBattery)
+        val batteryIcon = findViewById<BatteryIconView>(R.id.batteryCollar)
+        val percent = reading.battery
+        batteryText.text = percent?.let { "$it%" } ?: "--%"
+        batteryIcon.visibility = if (percent != null) View.VISIBLE else View.GONE
+        if (percent != null) {
+            batteryIcon.percent = percent
+            batteryText.setTextColor(batteryIcon.color)
+        }
 
         // COL-2.2: resting / walking / running ("Measuring…" for the first 4 seconds)
         findViewById<TextView>(R.id.textCollarActivity).text = reading.activityLabel() ?: "Measuring…"
@@ -367,8 +414,10 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
         if (lastReadingTime == 0L) {
             textStatus.text = "Waiting for the collar"
             textStatus.setTextColor(getColor(R.color.text_secondary))
+            showWaiting(true, "Waiting for ${petNameOrDefault()}'s collar", "Turn it on and keep it near Wi-Fi")
             return
         }
+        showWaiting(false)
         val online = CollarPairing.isOnline(lastReadingTime, System.currentTimeMillis())
         textStatus.text = if (online) "Online\n$collarId" else "Offline since " +
             android.text.format.DateFormat.getTimeFormat(this).format(Date(lastReadingTime)) +

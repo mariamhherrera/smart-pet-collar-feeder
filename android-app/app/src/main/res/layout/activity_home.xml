@@ -32,6 +32,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
+                android:id="@+id/cardHero"
                 android:background="@drawable/bg_hero"
                 android:paddingStart="18dp"
                 android:paddingEnd="4dp"
@@ -46,13 +47,31 @@
                     android:gravity="center_vertical"
                     android:paddingBottom="8dp">
 
-                    <TextView
-                        android:id="@+id/textWelcome"
+                    <!-- "Good morning" / "Good afternoon" / "Good evening" with a sun, cloud or moon (Greeting.kt) -->
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Welcome!"
-                        style="@style/Pt.Body"
-                        android:textSize="14sp" />
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <ImageView
+                            android:id="@+id/iconGreeting"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:src="@drawable/ic_sun_dots"
+                            android:tint="@color/greeting_morning"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:id="@+id/textWelcome"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Welcome!"
+                            android:textSize="13sp"
+                            android:textColor="@color/greeting_morning"
+                            android:fontFamily="@font/plus_jakarta_sans_bold"
+                            android:layout_marginStart="6dp" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/textPetName"
@@ -62,6 +81,17 @@
                         style="@style/Pt.Metric"
                         android:textSize="28sp"
                         android:layout_marginTop="2dp" />
+
+                    <!-- One line from real data: last night's sleep, active minutes, or meals today -->
+                    <TextView
+                        android:id="@+id/textGreetingLine"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text=""
+                        android:textSize="13sp"
+                        android:textColor="@color/text_on_scene"
+                        android:fontFamily="@font/plus_jakarta_sans_medium"
+                        android:layout_marginTop="4dp" />
                 </LinearLayout>
 
                 <ImageView
@@ -156,6 +186,31 @@
                             android:maxLines="3"
                             android:ellipsize="end"
                             android:layout_marginTop="4dp" />
+
+                        <!-- Battery as a little icon + % (green / orange / red), once the collar sends it -->
+                        <LinearLayout
+                            android:id="@+id/rowBatteryHome"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:layout_marginTop="4dp"
+                            android:visibility="gone">
+
+                            <com.example.pettracker.BatteryIconView
+                                android:id="@+id/batteryHome"
+                                android:layout_width="24dp"
+                                android:layout_height="12dp" />
+
+                            <TextView
+                                android:id="@+id/textBatteryHome"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text=""
+                                android:textSize="12sp"
+                                android:fontFamily="@font/plus_jakarta_sans_bold"
+                                android:layout_marginStart="6dp" />
+                        </LinearLayout>
                     </LinearLayout>
 
                     <!-- Feeder tile -->
@@ -422,6 +477,7 @@
                 style="@style/Pt.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:clipChildren="false"
                 android:layout_marginTop="16dp">
 
                 <LinearLayout
@@ -473,16 +529,39 @@
                         android:text="Large" />
                 </RadioGroup>
 
-                <Button
-                    android:id="@+id/buttonFeedNow"
+                <!-- The button, with 3 paw prints that float up when a meal is sent (HomeActivity.playFeedAnimation) -->
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:text="Feed now"
-                    android:textSize="16sp"
-                    android:textColor="@color/on_primary"
-                    android:background="@drawable/bg_accent_button"
-                    android:stateListAnimator="@null"
-                    android:layout_marginTop="14dp" />
+                    android:layout_height="wrap_content"
+                    android:clipChildren="false"
+                    android:layout_marginTop="14dp">
+
+                    <Button
+                        android:id="@+id/buttonFeedNow"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:text="Feed now"
+                        android:textSize="16sp"
+                        android:textColor="@color/on_primary"
+                        android:background="@drawable/bg_accent_button"
+                        android:stateListAnimator="@null" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:clipChildren="false"
+                        android:elevation="2dp">
+
+                        <ImageView android:id="@+id/paw1" android:layout_width="0dp" android:layout_height="22dp" android:layout_weight="1"
+                            android:src="@drawable/ic_pets" android:tint="#F97316" android:alpha="0" android:importantForAccessibility="no" />
+                        <ImageView android:id="@+id/paw2" android:layout_width="0dp" android:layout_height="18dp" android:layout_weight="1"
+                            android:src="@drawable/ic_pets" android:tint="@color/primary" android:alpha="0" android:importantForAccessibility="no" />
+                        <ImageView android:id="@+id/paw3" android:layout_width="0dp" android:layout_height="20dp" android:layout_weight="1"
+                            android:src="@drawable/ic_pets" android:tint="#FB7185" android:alpha="0" android:importantForAccessibility="no" />
+                    </LinearLayout>
+                </FrameLayout>
 
                 <!-- What happened to the last Feed Now -->
                 <TextView
@@ -563,24 +642,46 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/textLastMealTime"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="No meals recorded yet"
-                    android:textSize="18sp"
-                    android:textColor="@color/text_primary"
-                    android:fontFamily="@font/plus_jakarta_sans_semibold" />
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
 
-                <TextView
-                    android:id="@+id/textLastMealDetail"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text=""
-                    android:textSize="14sp"
-                    android:textColor="@color/text_secondary"
-                    android:layout_marginTop="2dp"
-                    android:visibility="gone" />
+                    <!-- Empty bowl: only when there is no meal yet -->
+                    <ImageView
+                        android:id="@+id/imageLastMealEmpty"
+                        android:layout_width="64dp"
+                        android:layout_height="54dp"
+                        android:src="@drawable/ill_empty_bowl"
+                        android:layout_marginEnd="12dp"
+                        android:importantForAccessibility="no" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/textLastMealTime"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="No meals yet"
+                            android:textSize="17sp"
+                            android:textColor="@color/text_primary"
+                            android:fontFamily="@font/plus_jakarta_sans_bold" />
+
+                        <TextView
+                            android:id="@+id/textLastMealDetail"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Tap Feed now, or set a schedule"
+                            android:textSize="13sp"
+                            android:textColor="@color/text_secondary"
+                            android:layout_marginTop="2dp" />
+                    </LinearLayout>
+                </LinearLayout>
 
                 <Button
                     android:id="@+id/buttonSeeHistory"

@@ -45,4 +45,11 @@
     <color name="rose">#FB7185</color>
     <color name="warn">#FBBF24</color>
     <color name="warn_light">#3A2E10</color>
+
+    <color name="hero_afternoon">#0F2A3A</color>
+    <color name="hero_evening">#1E2347</color>
+    <color name="greeting_morning">#FBBF24</color>
+    <color name="greeting_afternoon">#7DD3FC</color>
+    <color name="greeting_evening">#C7D2FE</color>
+    <color name="battery_medium">#FB923C</color>
 </resources>

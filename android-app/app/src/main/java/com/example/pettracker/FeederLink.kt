@@ -3,6 +3,7 @@ package com.example.pettracker
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.Query
 import com.google.firebase.database.ValueEventListener
 
 /**
@@ -40,12 +41,46 @@ class FeederLink(private val uid: String) {
             })
     }
 
-    /** "pf-c9ede0" or "c9ede0" gives "PF-C9EDE0". Null if it isn't a feeder ID. */
-    fun cleanId(text: String): String? {
-        val hex = text.trim().uppercase().replace(" ", "").replace("-", "").removePrefix("PF")
-        if (hex.length != 6 || hex.any { it !in "0123456789ABCDEF" }) return null
-        return "PF-$hex"
+    /** COM-7: every feeder seen recently, for the sign-up pairing page (updated live). */
+    fun listenForFeeders(onValue: (List<FeederPairing.SeenFeeder>) -> Unit,
+                         onError: (String) -> Unit): Pair<Query, ValueEventListener> {
+        val since = System.currentTimeMillis() - FeederPairing.FOUND_WITHIN_MS
+        val query = db.child("feeders").orderByChild("seenAt").startAt(since.toDouble())
+        val listener = object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) { onValue(s.children.mapNotNull { seenFeeder(it) }) }
+            override fun onCancelled(e: DatabaseError) { onError(e.message) }
+        }
+        query.addValueEventListener(listener)
+        return Pair(query, listener)
     }
+
+    /** Reads one feeder (when the owner types its ID). Gives null if it never connected. */
+    fun loadFeeder(id: String, onValue: (FeederPairing.SeenFeeder?) -> Unit, onError: (String) -> Unit) {
+        db.child("feeders").child(id).addListenerForSingleValueEvent(object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) { onValue(seenFeeder(s)) }
+            override fun onCancelled(e: DatabaseError) { onError(e.message) }
+        })
+    }
+
+    /** Follows one feeder's last check-in time (the "Feeder found" card). */
+    fun listenToFeeder(id: String, onValue: (Long?) -> Unit): Pair<Query, ValueEventListener> {
+        val ref = db.child("feeders").child(id).child("seenAt")
+        val listener = object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) { onValue((s.value as? Number)?.toLong()) }
+            override fun onCancelled(e: DatabaseError) { onValue(null) }
+        }
+        ref.addValueEventListener(listener)
+        return Pair(ref, listener)
+    }
+
+    private fun seenFeeder(s: DataSnapshot): FeederPairing.SeenFeeder? {
+        val id = s.key ?: return null
+        val seenAt = (s.child("seenAt").value as? Number)?.toLong() ?: return null
+        return FeederPairing.SeenFeeder(id, seenAt, s.child("owner").value as? String)
+    }
+
+    /** "pf-c9ede0" or "c9ede0" gives "PF-C9EDE0". Null if it isn't a feeder ID. */
+    fun cleanId(text: String): String? = FeederPairing.normalizeId(text)
 
     /** onDone gets null if it worked, or a message for the owner. */
     fun pair(id: String, onDone: (String?) -> Unit) {

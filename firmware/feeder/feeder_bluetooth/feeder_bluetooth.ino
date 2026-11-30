@@ -25,13 +25,15 @@
   Commands (one per line, from the phone or the Serial Monitor):
     FEED                 feed one medium portion
     FEED,<portion>       feed one portion: 1 = small, 2 = medium, 3 = large
-    SCHEDULE,HH:MM,<p>   save the daily feeding time and portion
+    MEALS,HH:MM,<p>;HH:MM,<p>...   save the daily meals (up to 6), for example MEALS,08:00,1;19:30,2
+    MEALS,NONE           remove all the meals
+    SCHEDULE,HH:MM,<p>   save one daily meal (older app versions)
     TIME,HH:MM:SS        tell the feeder what time it is
     LIMIT,<n>            most meals per day, 1 to 6 (UI-8.3, from the app's Settings)
     LEVEL                food left in the container, in % (reply: OK LEVEL <n>)
-    STATUS               show the saved schedule, the time, today's feeds and the food level
+    STATUS               show the saved meals, the time, today's feeds and the food level
 
-  At the scheduled time, the feeder feeds by itself and sends
+  At each meal time, the feeder feeds by itself (once per meal per day) and sends
     SCHEDULED OK FED <n>   or   SCHEDULED ERR DAILY LIMIT
 
   Overfeeding protection:
@@ -50,6 +52,7 @@
 #include "HX711.h"
 #include <BluetoothSerial.h>
 #include <Preferences.h>
+#include "meals.h"          // FD-1.3: the list of daily meals (same folder)
 #include <ESP32Servo.h>
 #include <Wire.h>
 #if USE_WIFI
@@ -77,24 +80,23 @@ bool hasFedBefore = false;        // false until the first feed
 int feedsToday = 0;               // feeds since the start of the current day
 unsigned long dayStartTime = 0;   // when the current day started (in ms)
 
-// Saved schedule (FD-1.3)
-bool hasSchedule = false;
-int scheduleHour = 0;
-int scheduleMinute = 0;
-int schedulePortion = 2;          // 1 = small, 2 = medium, 3 = large
+// Saved schedule (FD-1.3): up to 6 meals a day, earliest first (see meals.h)
+Meal meals[MAX_MEALS];
+int mealCount = 0;
 
 // Clock (FD-1.3): the phone tells the feeder the time with TIME,HH:MM:SS
 bool clockSet = false;
 long secondsAtSync = 0;           // time of day (in seconds) when TIME was received
 unsigned long millisAtSync = 0;   // millis() when TIME was received
 long lastSecondsOfDay = 0;        // the time at the last check, to notice midnight
-bool scheduleDoneToday = false;   // true once today's scheduled meal was given (or tried)
+unsigned mealsDoneToday = 0;      // one bit per meal, set once that meal was given (or tried) today
+bool doneTodayLoaded = false;     // the bits saved before a restart are read once the date is known
 unsigned long lastClockCheck = 0; // millis() of the last check, to check once per second
 
 // ---------- Servo plate (FD-1.4, from Maria's portion_test.ino) ----------
 const int SERVO_PIN = 13;
-const int CLOSED_ANGLE = 120;     // hole covered
-const int OPEN_ANGLE = 175;       // hole open
+const int CLOSED_ANGLE = 107;     // hole covered
+const int OPEN_ANGLE = 52;       // hole open
 const int STEP_DELAY_MS = 4;      // swing speed (bigger = slower)
 
 // How long the hole stays open for each portion. Tune these with the portion test.
@@ -120,8 +122,8 @@ unsigned long lastLevelCheck = 0;
 
 const int HX711_DT_PIN  = 16;  // HX711 data line
 const int HX711_SCK_PIN = 4;    // HX711 clock line
-const float SCALE_CAL_FACTOR = <ADD NUMBER>   // counts per gram, found with scale_calibration.ino
-const int   MIN_DISPENSED_G  = 5;             // less than this after a feed = ERR NO FOOD
+const float SCALE_CAL_FACTOR = -438.86;       // counts per gram, found with scale_calibration (233 g test weight)
+const int   MIN_DISPENSED_G  = 2;             // less than this after a feed = ERR NO FOOD (a small portion can be under 5 g)
 const int   SETTLE_MS        = 800;         // wait after the plate closes, so kibble stops moving
 
 HX711 bowlScale;
@@ -277,31 +279,49 @@ String tryToFeed(int portion, bool useCooldown) {
   feedsToday++;
   return "OK FED " + String(feedsToday);
 }
-// Saves the schedule in flash and in the variables.
-// The app sends the schedule every time it connects, so most of the time nothing changed:
-// then nothing is written, and today's meal is not given a second time.
-void saveSchedule(int hour, int minute, int portion) {
-  bool sameTime = hasSchedule && hour == scheduleHour && minute == scheduleMinute;
-  if (sameTime && portion == schedulePortion) return;   // nothing changed
-  if (!sameTime) scheduleDoneToday = false;              // a new time can still happen today
+// Saves the meals in flash and in the variables.
+// The app sends the meals every time it connects, so most of the time nothing changed:
+// then nothing is written, and no meal is given a second time.
+void saveMeals(const Meal newMeals[], int newCount) {
+  if (sameMeals(meals, mealCount, newMeals, newCount)) return;   // nothing changed
+  // A meal already given today stays given, even if other meals were added or removed
+  mealsDoneToday = carryDone(meals, mealCount, mealsDoneToday, newMeals, newCount);
+  for (int i = 0; i < newCount; i++) meals[i] = newMeals[i];
+  mealCount = newCount;
 
-  hasSchedule = true;
-  scheduleHour = hour;
-  scheduleMinute = minute;
-  schedulePortion = portion;
-
-  storage.putBool("has", true);
-  storage.putInt("hour", hour);
-  storage.putInt("minute", minute);
-  storage.putInt("portion", portion);
+  char text[80];
+  mealsToText(meals, mealCount, text, sizeof(text));
+  storage.putString("meals", text);
+  saveDoneToday();
 }
 
-// Loads the schedule saved before the last restart (if any)
+// Today's given meals, in flash: a restart during a meal's minute does not feed it again
+void saveDoneToday() {
+  storage.putUInt("doneMask", mealsDoneToday);
+  storage.putInt("doneDay", todayNumber());
+}
+
+// "08:00 small, 19:30 medium" for STATUS
+String mealsText() {
+  if (mealCount == 0) return "none";
+  const char *names[] = {"", "small", "medium", "large"};
+  String text = "";
+  for (int i = 0; i < mealCount; i++) {
+    if (i > 0) text += ", ";
+    text += twoDigits(meals[i].hour) + ":" + twoDigits(meals[i].minute) + " " + names[meals[i].portion];
+  }
+  return text;
+}
+
+// Loads the meals saved before the last restart (if any)
 void loadSchedule() {
-  hasSchedule = storage.getBool("has", false);
-  scheduleHour = storage.getInt("hour", 0);
-  scheduleMinute = storage.getInt("minute", 0);
-  schedulePortion = storage.getInt("portion", 2);
+  mealCount = parseMeals(storage.getString("meals", "").c_str(), meals);
+  if (mealCount < 0) mealCount = 0;
+  // Saved by the older one-meal version: keep that meal
+  if (mealCount == 0 && storage.getBool("has", false)) {
+    meals[0] = {storage.getInt("hour", 0), storage.getInt("minute", 0), storage.getInt("portion", 2)};
+    if (mealIsValid(meals[0])) mealCount = 1;
+  }
   dailyLimit = storage.getInt("limit", MAX_FEEDS_PER_DAY);
 }
 
@@ -317,17 +337,30 @@ void handleFeed(String msg) {
   reply(tryToFeed(portion, true));
 }
 
-// SCHEDULE,HH:MM,<portion>   for example SCHEDULE,07:30,2
+// MEALS,08:00,1;19:30,2   or   MEALS,NONE
+void handleMeals(String msg) {
+  String list = msg.substring(6);                 // after "MEALS,"
+  if (list == "NONE") list = "";
+  Meal newMeals[MAX_MEALS];
+  int count = parseMeals(list.c_str(), newMeals);
+  if (count < 0) {
+    reply("ERR BAD MEALS");
+    return;
+  }
+  saveMeals(newMeals, count);
+  reply("OK MEALS " + String(mealCount));
+}
+
+// SCHEDULE,HH:MM,<portion>   for example SCHEDULE,07:30,2 (one meal, from older app versions)
 void handleSchedule(String msg) {
-  int hour, minute, portion;
-  if (sscanf(msg.c_str(), "SCHEDULE,%d:%d,%d", &hour, &minute, &portion) != 3
-      || hour < 0 || hour > 23 || minute < 0 || minute > 59
-      || portion < 1 || portion > 3) {
+  Meal meal;
+  if (sscanf(msg.c_str(), "SCHEDULE,%d:%d,%d", &meal.hour, &meal.minute, &meal.portion) != 3
+      || !mealIsValid(meal)) {
     reply("ERR BAD SCHEDULE");
     return;
   }
-  saveSchedule(hour, minute, portion);
-  reply("OK SCHEDULE " + twoDigits(hour) + ":" + twoDigits(minute) + " " + String(portion));
+  saveMeals(&meal, 1);
+  reply("OK SCHEDULE " + twoDigits(meal.hour) + ":" + twoDigits(meal.minute) + " " + String(meal.portion));
 }
 
 // TIME,HH:MM:SS   for example TIME,21:45:00
@@ -367,12 +400,7 @@ void handleLimit(String msg) {
 // STATUS: shows what the feeder knows, to check that the other commands worked
 void handleStatus() {
   String text = "STATUS";
-  if (hasSchedule) {
-    text += " schedule=" + twoDigits(scheduleHour) + ":" + twoDigits(scheduleMinute)
-          + " portion=" + String(schedulePortion);
-  } else {
-    text += " schedule=none";
-  }
+  text += " meals=" + mealsText();
   if (clockSet) {
     long now = secondsOfDayNow();
     text += " time=" + twoDigits(now / 3600) + ":" + twoDigits((now / 60) % 60);
@@ -391,27 +419,34 @@ void handleLevel() {
   else reply("OK LEVEL " + String(foodLevel));
 }
 
-// Called once per second. Starts a new day at midnight, and gives the
-// scheduled meal when the clock reaches the scheduled time.
+// Called once per second. Starts a new day at midnight, and gives each
+// meal when the clock reaches its time (once per day).
 void checkClock() {
   if (!clockSet) return;
   long now = secondsOfDayNow();
 
+  // After a restart: the meals already given today, if the saved day is today
+  if (!doneTodayLoaded) {
+    doneTodayLoaded = true;
+    int day = todayNumber();
+    if (day >= 0 && day == storage.getInt("doneDay", -1)) mealsDoneToday = storage.getUInt("doneMask", 0);
+  }
+
   // Midnight: the time jumped back from about 23:59 to about 00:00
   if (now + 43200 < lastSecondsOfDay) {
     feedsToday = 0;
-    scheduleDoneToday = false;
+    mealsDoneToday = 0;
   }
   lastSecondsOfDay = now;
 
-  // The scheduled minute has come, and today's meal was not given yet
-  long scheduledSecond = scheduleHour * 3600L + scheduleMinute * 60L;
-  bool inScheduledMinute = now >= scheduledSecond && now < scheduledSecond + 60;
-  if (hasSchedule && !scheduleDoneToday && inScheduledMinute) {
-    scheduleDoneToday = true;     // only once, even if it fails
-    String result = tryToFeed(schedulePortion, false);
+  // A meal's minute has come, and that meal was not given yet today
+  int i = dueMeal(meals, mealCount, now, mealsDoneToday);
+  if (i >= 0) {
+    mealsDoneToday |= 1u << i;      // only once, even if it fails
+    saveDoneToday();
+    String result = tryToFeed(meals[i].portion, false);
     reply("SCHEDULED " + result);
-    reportScheduledMeal(result);  // COM-3.3: saves the meal in Firebase (firebase_link.ino)
+    reportScheduledMeal(result, meals[i].portion);  // COM-3.3: saves the meal in Firebase (firebase_link.ino)
   }
 }
 
@@ -422,6 +457,8 @@ void handleCommand(String msg) {
 
   if (msg.startsWith("FEED")) {
     handleFeed(msg);
+  } else if (msg.startsWith("MEALS,")) {
+    handleMeals(msg);
   } else if (msg.startsWith("SCHEDULE,")) {
     handleSchedule(msg);
   } else if (msg.startsWith("TIME,")) {

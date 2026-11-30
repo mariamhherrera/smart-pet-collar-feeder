@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- COM-7 Pair your feeder (same look as Pair your collar).
+     Two parts on the same page (PairFeederActivity shows one at a time):
+       1. layoutSearch: looking for the feeder, or type its ID
+       2. layoutFound:  "Feeder found", online or not, link it to the account -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:fitsSystemWindows="true"
+    android:background="@drawable/bg_screen">
+
+    <include layout="@layout/top_bar" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="20dp"
+            android:paddingBottom="20dp">
+
+            <!-- Only shown right after registering (step 1 = pet profile, step 2 = collar) -->
+            <TextView
+                android:id="@+id/textStep"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Step 3 of 3"
+                style="@style/Pt.Label"
+                android:textColor="@color/primary_dark"
+                android:background="@drawable/bg_step"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:layout_marginBottom="16dp" />
+
+            <!-- ===== 1. Looking for the feeder ===== -->
+            <LinearLayout
+                android:id="@+id/layoutSearch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    style="@style/Pt.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <ImageView
+                            style="@style/Pt.Icon"
+                            android:background="@drawable/bg_icon_teal"
+                            android:src="@drawable/ic_restaurant"
+                            android:tint="@color/primary"
+                            android:contentDescription="Feeder" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:layout_marginStart="12dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Plug in the feeder"
+                                style="@style/Pt.Title" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Wait until it is on Wi-Fi (about 30 seconds). The app finds it by itself."
+                                style="@style/Pt.Body"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:background="@drawable/bg_tile"
+                        android:padding="12dp"
+                        android:layout_marginTop="14dp">
+
+                        <ProgressBar
+                            android:id="@+id/progressSearching"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:indeterminate="true"
+                            android:indeterminateTint="@color/primary" />
+
+                        <TextView
+                            android:id="@+id/textSearching"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Looking for your feeder…"
+                            style="@style/Pt.Body"
+                            android:layout_marginStart="10dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/Pt.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Or enter the feeder ID"
+                        style="@style/Pt.Label"
+                        android:layout_marginBottom="10dp" />
+
+                    <EditText
+                        android:id="@+id/editFeederId"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="56dp"
+                        android:hint="e.g. PF-C9EDE0"
+                        android:inputType="textCapCharacters|textNoSuggestions"
+                        android:singleLine="true"
+                        android:background="@drawable/bg_input"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:textColor="@color/text_primary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="It shows in the Serial Monitor when the feeder starts (Feeder ID: PF-…)."
+                        style="@style/Pt.Body"
+                        android:textSize="12sp"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ===== 2. Feeder found ===== -->
+            <LinearLayout
+                android:id="@+id/layoutFound"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    style="@style/Pt.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Feeder found"
+                        style="@style/Pt.Label" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="12dp">
+
+                        <ImageView
+                            style="@style/Pt.Icon"
+                            android:background="@drawable/bg_icon_teal"
+                            android:src="@drawable/ic_check"
+                            android:tint="@color/primary"
+                            android:contentDescription="Found" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:layout_marginStart="12dp">
+
+                            <TextView
+                                android:id="@+id/textFoundId"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="PF-000000"
+                                style="@style/Pt.Metric"
+                                android:textSize="24sp" />
+
+                            <TextView
+                                android:id="@+id/textFoundStatus"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text=""
+                                style="@style/Pt.Body"
+                                android:textColor="@color/primary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/Pt.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp">
+
+                    <TextView
+                        android:id="@+id/textFoundQuestion"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Link this feeder to your account?"
+                        style="@style/Pt.Title" />
+
+                    <TextView
+                        android:id="@+id/textFoundNote"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="It will follow your schedule and Feed Now."
+                        style="@style/Pt.Body"
+                        android:textSize="12sp"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Errors: wrong ID, feeder not found, paired with another account -->
+            <TextView
+                android:id="@+id/textPairError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="@color/heart"
+                android:textSize="13sp"
+                android:fontFamily="@font/plus_jakarta_sans_semibold"
+                android:background="@drawable/bg_alert"
+                android:padding="12dp"
+                android:layout_marginTop="16dp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Buttons stay at the bottom -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="20dp">
+
+        <Button
+            android:id="@+id/buttonPairMain"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="Link feeder"
+            android:textSize="16sp"
+            android:stateListAnimator="@null" />
+
+        <Button
+            android:id="@+id/buttonPairSecond"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="Skip for now"
+            android:textSize="16sp"
+            android:textColor="@color/primary"
+            android:background="@drawable/bg_secondary_button"
+            android:stateListAnimator="@null"
+            android:layout_marginTop="12dp" />
+    </LinearLayout>
+</LinearLayout>

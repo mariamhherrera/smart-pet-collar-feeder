@@ -1,0 +1,115 @@
+package com.example.pettracker
+
+import java.util.Calendar
+import kotlin.math.roundToInt
+
+/**
+ * ABF-3: the daily calories go up or down with the pet's activity.
+ * Plain Kotlin with no Android code, so it can be unit tested.
+ *
+ * [days] is Firebase collarDays/<collarId>, the same data as the History page:
+ *   { "2026-11-14": { restingSeconds: 18000, walkingSeconds: 2520, runningSeconds: 480 }, ... }
+ * Active minutes = walking + running.
+ *
+ * Rule (ABF-3.2):
+ *  - Compare the last 7 complete days (today is not over yet) with the 7 days before.
+ *  - Use the active minutes per day with collar data, so a day with no data does not count as a lazy day.
+ *  - The calories change by half the change in activity, at most 10% up or down.
+ *    20% more active -> +10%. 10% more active -> +5%. 40% less active -> -10%.
+ *  - Always applied to the ABF-1 number, never stacked week after week,
+ *    so the diet never moves more than 10% away from the formula.
+ *  - No change without enough data: fewer than 5 days of collar data in either week,
+ *    or fewer than 30 active minutes in the older week.
+ */
+object ActivityAdjustment {
+
+    const val MAX_CHANGE = 0.10          // at most 10% per week (ABF-3)
+    const val SHARE_OF_CHANGE = 0.5      // calories move by half the change in activity
+    const val MIN_DAYS_WITH_DATA = 5
+    const val MIN_OLDER_WEEK_MINUTES = 30
+
+    /** One week of collar data. */
+    data class Week(val activeMinutes: Int, val daysWithData: Int) {
+        val minutesPerDay: Double get() = if (daysWithData == 0) 0.0 else activeMinutes.toDouble() / daysWithData
+    }
+
+    /** What ABF-2 shows: the suggested calories and why. */
+    data class Suggestion(
+        val baseCalories: Int,       // ABF-1, from the profile
+        val calories: Int,           // after the activity change
+        val changePercent: Int,      // for example +5 or -10, 0 when there is not enough data
+        val thisWeek: Week,
+        val olderWeek: Week,
+        val enoughData: Boolean
+    )
+
+    // ---------- ABF-3.1: weekly active minutes ----------
+
+    /** Walking + running minutes over [dayKeys] ("2026-11-14", ...). */
+    @JvmStatic
+    fun week(days: Map<String, Map<*, *>>, dayKeys: List<String>): Week {
+        var seconds = 0L
+        var withData = 0
+        for (key in dayKeys) {
+            val row = days[key] ?: continue
+            seconds += HistoryRange.seconds(row["walkingSeconds"]) + HistoryRange.seconds(row["runningSeconds"])
+            withData++
+        }
+        return Week((seconds / 60).toInt(), withData)
+    }
+
+    /** ABF-3.1: the last 7 days with today, the same week as the History page. */
+    @JvmStatic
+    fun historyWeek(days: Map<String, Map<*, *>>, now: Long): Week =
+        week(days, HistoryRange.barKeys(HistoryRange.Range.WEEK, now))
+
+    // ---------- ABF-3.2: adjust the amount ----------
+
+    /** The day keys of the last 7 complete days, and of the 7 days before those. */
+    @JvmStatic
+    fun comparedWeeks(now: Long): Pair<List<String>, List<String>> {
+        val yesterday = daysBefore(now, 1)
+        val weekBefore = daysBefore(now, 8)
+        return Pair(
+            HistoryRange.barKeys(HistoryRange.Range.WEEK, yesterday),
+            HistoryRange.barKeys(HistoryRange.Range.WEEK, weekBefore)
+        )
+    }
+
+    /** The change as a fraction (0.05 = +5%), or 0 when there is not enough data. */
+    @JvmStatic
+    fun change(thisWeek: Week, olderWeek: Week): Double {
+        if (!enoughData(thisWeek, olderWeek)) return 0.0
+        val activity = (thisWeek.minutesPerDay - olderWeek.minutesPerDay) / olderWeek.minutesPerDay
+        return (activity * SHARE_OF_CHANGE).coerceIn(-MAX_CHANGE, MAX_CHANGE)
+    }
+
+    @JvmStatic
+    fun enoughData(thisWeek: Week, olderWeek: Week): Boolean =
+        thisWeek.daysWithData >= MIN_DAYS_WITH_DATA &&
+                olderWeek.daysWithData >= MIN_DAYS_WITH_DATA &&
+                olderWeek.activeMinutes >= MIN_OLDER_WEEK_MINUTES
+
+    /** The suggested daily calories for this week (shown with Approve / Keep current in ABF-2). */
+    @JvmStatic
+    fun suggestion(baseCalories: Int, days: Map<String, Map<*, *>>, now: Long): Suggestion {
+        val (recent, older) = comparedWeeks(now)
+        val thisWeek = week(days, recent)
+        val olderWeek = week(days, older)
+        val change = change(thisWeek, olderWeek)
+        return Suggestion(
+            baseCalories = baseCalories,
+            calories = (baseCalories * (1 + change)).roundToInt(),
+            changePercent = (change * 100).roundToInt(),
+            thisWeek = thisWeek,
+            olderWeek = olderWeek,
+            enoughData = enoughData(thisWeek, olderWeek)
+        )
+    }
+
+    private fun daysBefore(now: Long, days: Int): Long =
+        Calendar.getInstance().apply {
+            timeInMillis = now
+            add(Calendar.DAY_OF_YEAR, -days)
+        }.timeInMillis
+}

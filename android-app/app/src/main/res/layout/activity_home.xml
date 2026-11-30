@@ -104,7 +104,7 @@
             </LinearLayout>
 
             <!-- ===== Today's goal: active minutes ring + streak (GoalStreak, HomeActivity.showGoal()) =====
-                 Ring fills with walking + running minutes. Goal reached: happy pet + confetti; tap the pet to wiggle.
+                 Ring fills with walking + running minutes. Goal reached: happy pet + confetti; tap the pet: it wiggles and hearts float up.
                  Hidden until a collar is paired. -->
             <FrameLayout
                 android:id="@+id/cardGoal"
@@ -160,7 +160,7 @@
                                 android:fontFamily="@font/plus_jakarta_sans_semibold" />
                         </LinearLayout>
 
-                        <!-- Goal reached: the happy dog or cat. Tap it to make it wiggle -->
+                        <!-- Goal reached: the happy dog or cat. Tap it: it wiggles and hearts float up -->
                         <ImageView
                             android:id="@+id/imageGoalPet"
                             android:layout_width="66dp"
@@ -169,6 +169,12 @@
                             android:src="@drawable/ill_happy_dog"
                             android:visibility="gone"
                             android:contentDescription="Happy pet: goal reached" />
+
+                        <!-- Hearts that float up when you tap the happy pet (does not catch taps) -->
+                        <com.example.pettracker.HeartsView
+                            android:id="@+id/heartsGoal"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent" />
                     </FrameLayout>
 
                     <LinearLayout

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ABF-1.3 / ABF-4.2: Calories tile on the Feeder page (teal, follows dark mode) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/primary_light" />
+    <corners android:radius="14dp" />
+</shape>

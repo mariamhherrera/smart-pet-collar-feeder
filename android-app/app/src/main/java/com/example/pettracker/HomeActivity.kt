@@ -22,6 +22,8 @@ import com.example.pettracker.bluetooth.LinkConfig
 import com.example.pettracker.bluetooth.LinkListener
 import com.example.pettracker.bluetooth.LinkState
 import com.example.pettracker.feeder.ScheduleActivity
+import com.example.pettracker.feeder.MealApproval
+import com.example.pettracker.feeder.MealPlan
 import com.example.pettracker.feeder.ScheduleStorage
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.ValueEventListener
@@ -79,7 +81,7 @@ class HomeActivity : Activity() {
     private lateinit var textFeeder: TextView
     private lateinit var buttonFeedNow: Button
 
-    private lateinit var feedPortionGroup: RadioGroup
+    private lateinit var feedAmountText: TextView   // "Gives one meal: 62 g" (same as the Feeder page)
     private lateinit var textMealsToday: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -111,7 +113,7 @@ class HomeActivity : Activity() {
         textFeeder = findViewById(R.id.textFeeder)
         textMealsToday = findViewById(R.id.textMealsToday)
         buttonFeedNow = findViewById(R.id.buttonFeedNow)
-        feedPortionGroup = findViewById(R.id.homeFeedPortionGroup)
+        feedAmountText = findViewById(R.id.textHomeFeedAmount)
         buttonFeedNow.setOnClickListener { sendFeedNowToCloud() }
 
         // UI-3.3: bottom bar and profile icon. Pet profile opens from the icon, Log out is in
@@ -204,7 +206,7 @@ class HomeActivity : Activity() {
     }
 
     /** Called only when the Firebase Feed Now write fails: sends Feed Now by Bluetooth instead. */
-    private fun feedNow(portion: Int) {
+    private fun feedNow(grams: Int) {
         val link = feederLink ?: run {
             setFeedNowEnabled(true)
             showFeederStatus("Could not reach the feeder (Firebase and Bluetooth backup are off)", false)
@@ -214,7 +216,7 @@ class HomeActivity : Activity() {
         showFeederStatus("Firebase unavailable · sending by Bluetooth backup…", true)
 
         feederSender.execute {
-            val sent = link.send(FeederMessage.feedCommand(portion))
+            val sent = link.send(FeederMessage.feedCommand(grams))
             runOnUiThread {
                 if (!sent) showFeederStatus("Could not reach the feeder", false)
                 // Same 3 seconds as the feeder's cooldown, then the button works again
@@ -302,9 +304,10 @@ class HomeActivity : Activity() {
 
         showNextMeal()
         showMealsToday()
+        feedAmountText.text = MealApproval.feedNowText(feedNowGrams())
     }
 
-    /** Next meal card: the time and portion saved on the Feeder page. */
+    /** Next meal card: the time and grams saved on the Feeder page. */
     private fun showNextMeal() {
         val schedule = ScheduleStorage(this)
         val textNextMeal = findViewById<TextView>(R.id.textNextMeal)
@@ -321,7 +324,15 @@ class HomeActivity : Activity() {
         time.set(Calendar.HOUR_OF_DAY, schedule.hour)
         time.set(Calendar.MINUTE, schedule.minute)
         textNextMeal.text = android.text.format.DateFormat.getTimeFormat(this).format(time.time)
-        textNextPortion.text = portionName(schedule.portion) + " portion"
+        textNextPortion.text = MealPlan.gramsText(schedule.grams)        // ABF-4
+    }
+
+    /** Feed now gives one meal: the same grams as the Per meal tile on the Feeder page. */
+    private fun feedNowGrams(): Int? {
+        val profile = auth.currentUser?.uid?.let { database.getPetProfile(it) }
+        val settings = SettingsStorage(this)
+        return MealApproval.feedNowGrams(DailyCalories.forProfile(profile), settings.kcalPerGram,
+            ScheduleStorage(this).meals, settings.mealLimit, settings.vetGramsPerDay)
     }
 
     /** UI-8.3: "1 of 3 meals today", using the limit from Settings. */
@@ -412,14 +423,6 @@ class HomeActivity : Activity() {
         }
     }
 
-    /** 1, 2, 3 -> Small, Medium, Large */
-    private fun portionName(portion: Any?): String = when (portion?.toString()) {
-        null -> "—"
-        "1" -> "Small"
-        "2" -> "Medium"
-        "3" -> "Large"
-        else -> portion.toString()
-    }
 
     /** "4:05 PM" for today, or "Nov 10, 2026, 4:05 PM" for another day. */
     private fun clock(time: Long): String {
@@ -588,10 +591,12 @@ class HomeActivity : Activity() {
     }
 
     private fun sendFeedNowToCloud() {
-        val portion = when (feedPortionGroup.checkedRadioButtonId) {
-            R.id.homeFeedSmall -> 1
-            R.id.homeFeedLarge -> 3
-            else -> 2
+        // ABF-4: one meal, automatically
+        val grams = feedNowGrams()
+        if (grams == null) {
+            textFeeder.text = "Set the amount on the Feeder page first"
+            textFeeder.setTextColor(getColor(R.color.bad))
+            return
         }
         // UI-8.3: stop at the daily meal limit from Settings
         val limit = SettingsStorage(this).mealLimit
@@ -604,11 +609,11 @@ class HomeActivity : Activity() {
 
         setFeedNowEnabled(false)
         textFeeder.text = "Sending Feed Now…"
-        cloud?.createFeedNow(portion) { _, error ->
+        cloud?.createFeedNow(grams) { _, error ->
             runOnUiThread {
                 if (error != null) {
                     cloud?.addAlert("command_error", error)
-                    if (feederConnected) feedNow(portion) else {
+                    if (feederConnected) feedNow(grams) else {
                         setFeedNowEnabled(true)
                         showFeederStatus("Could not send Feed Now: $error. Bluetooth backup is off.", false)
                     }
@@ -620,7 +625,7 @@ class HomeActivity : Activity() {
                 }
             }
         } ?: run {
-            if (feederConnected) feedNow(portion) else {
+            if (feederConnected) feedNow(grams) else {
                 setFeedNowEnabled(true)
                 showFeederStatus("Firebase is not connected and Bluetooth backup is off.", false)
             }
@@ -628,7 +633,7 @@ class HomeActivity : Activity() {
     }
 
     /**
-     * Last meal card: the newest feeding ("Medium portion", "Today 6:02 p.m. · Given"),
+     * Last meal card: the newest feeding ("63 g", "Today 6:02 p.m. · Given"),
      * or the empty bowl when there is none yet.
      */
     private fun showLastMeal(rows: List<Map<String, Any>>) {
@@ -645,7 +650,7 @@ class HomeActivity : Activity() {
             return
         }
         bowl.visibility = View.GONE
-        title.text = FeedingHistory.portionName(meal.portion) + " portion"
+        title.text = FeedingHistory.amountText(meal)                     // ABF-4
         val day = if (MealLimit.startOfDay(meal.time) == MealLimit.startOfDay(now)) "Today"
                   else java.text.SimpleDateFormat("MMM d", java.util.Locale.getDefault()).format(Date(meal.time))
         detail.text = "$day ${clock(meal.time)} · ${FeedingHistory.stateName(meal.state)}"

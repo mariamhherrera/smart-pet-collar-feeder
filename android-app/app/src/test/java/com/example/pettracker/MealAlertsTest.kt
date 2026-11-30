@@ -129,4 +129,21 @@ class MealAlertsTest {
         assertEquals(50, MealAlerts.trim(ids).size)
         assertEquals("m80", MealAlerts.trim(ids).last())
     }
+
+    // ---------- ABF-4: grams ----------
+
+    @Test
+    fun shortMealSaysHowMuchCameOut() {
+        val row = mapOf<String, Any?>("time" to now - 2 * min, "status" to "failed", "result" to "ERR SHORT 60/120",
+            "updatedAt" to now - min, "targetGrams" to 120L, "source" to "scheduled")
+        val alert = MealAlerts.newAlerts(listOf("m1" to row), emptySet(), now).single()
+        assertTrue(alert.text.contains("scheduled 120 g meal failed"))
+        assertTrue(alert.text.contains("Only 60 g of 120 g came out"))
+        assertTrue(alert.text.contains("Check the bowl before feeding again"))
+    }
+
+    @Test
+    fun noScaleGetsAnAlert() {
+        assertTrue(MealAlerts.reason("ERR NO SCALE")!!.contains("scale is not working"))
+    }
 }

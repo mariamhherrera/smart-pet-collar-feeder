@@ -4,7 +4,6 @@ import android.content.Context;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.ProgressBar;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.TimePicker;
 import android.widget.Toast;
@@ -15,6 +14,7 @@ import android.widget.EditText;
 import com.example.pettracker.FeederLink;
 import com.example.pettracker.DailyCalories;
 import com.example.pettracker.GramsPerMeal;
+import com.example.pettracker.FoodLabel;
 import com.example.pettracker.DatabaseHelper;
 import com.example.pettracker.PetProfile;
 import com.example.pettracker.BottomNav;
@@ -41,8 +41,10 @@ import kotlin.Unit;
 import android.view.View;
 import android.widget.LinearLayout;
 
-/**FD-1.1: Screen where the owner picks the feeding times and portions.
- * FD-1.3: up to 6 meals a day. Pick a time and a portion, tap Add meal for each one, then Save schedule.
+/**FD-1.1: Screen where the owner picks the feeding times and amounts.
+ * FD-1.3: up to 6 meals a day. Pick a time and the grams, tap Add meal for each one, then Save schedule.
+ * ABF-4: every meal is in grams (the feeder weighs the bowl as it pours).
+ * ABF-2: a suggested amount is only used after the owner taps Approve.
  */
 public class ScheduleActivity extends Activity {
 
@@ -54,12 +56,12 @@ public class ScheduleActivity extends Activity {
     }
 
     private TimePicker timePicker;
-    private RadioGroup portionGroup;
+    private EditText mealGramsInput;        // ABF-4: grams for the meal being added
     private TextView currentScheduleText;
     private ScheduleStorage storage;
     private LinearLayout mealList;                         // FD-1.3: the meal chips
     private List<MealPlan.Meal> meals = new ArrayList<>(); // the meals on screen (saved or not yet)
-    private RadioGroup feedNowPortionGroup;
+    private TextView feedNowAmountText;     // "Gives one meal: 62 g" (same as the Per meal tile)
     private FeederConnection feeder;   // FD-1.3: Bluetooth connection to the feeder
     private TextView feederStatusText;
     // UI-8.3: meals the feeder says it gave today ("OK FED 2" = 2), -1 = not known yet
@@ -88,7 +90,7 @@ public class ScheduleActivity extends Activity {
 
         // Connect the code to the views in the layout
         timePicker = findViewById(R.id.timePicker);
-        portionGroup = findViewById(R.id.portionGroup);
+        mealGramsInput = findViewById(R.id.mealGramsInput);
         currentScheduleText = findViewById(R.id.currentScheduleText);
         Button saveButton = findViewById(R.id.saveButton);
         // Bottom bar: this is the Feeder tab
@@ -103,7 +105,14 @@ public class ScheduleActivity extends Activity {
         findViewById(R.id.addMealButton).setOnClickListener(v -> onAddMealClicked());
         saveButton.setOnClickListener(v -> onSaveClicked());
         // FD-2.1: Feed now
-        feedNowPortionGroup = findViewById(R.id.feedNowPortionGroup);
+        feedNowAmountText = findViewById(R.id.textFeedNowAmount);
+        // ABF-2: the suggested amount card
+        findViewById(R.id.buttonApproveSuggestion).setOnClickListener(v -> onApproveSuggestion());
+        findViewById(R.id.buttonKeepCurrent).setOnClickListener(v -> onKeepCurrent());
+        findViewById(R.id.buttonSuggestionInfo).setOnClickListener(v -> showEstimateInfo());
+        findViewById(R.id.buttonDailyFoodInfo).setOnClickListener(v -> showEstimateInfo());
+        findViewById(R.id.rowFoodLabel).setOnClickListener(v -> showFoodLabelDialog());
+        prefillGrams();   // ABF-4: both grams boxes exist now
         Button feedNowButton = findViewById(R.id.feedNowButton);
         feedNowButton.setOnClickListener(v -> onFeedNowClicked());
 
@@ -173,6 +182,7 @@ public class ScheduleActivity extends Activity {
         // COM-3.3: once on Wi-Fi, the feeder writes its food level to Firebase every 30 s
         String uid = FirebaseAuth.getInstance().getUid();
         showDailyCalories(uid);   // ABF-1.3: updated every time the page opens (after a profile edit too)
+        showSuggestion();         // ABF-2: the profile or the food label may have changed
         if (uid != null) {
             statusCloud = new PetCloudRepository(uid);
             statusListener = statusCloud.listenToFeederStatus(status -> {
@@ -307,13 +317,55 @@ public class ScheduleActivity extends Activity {
         PetProfile profile = uid == null ? null : new DatabaseHelper(this).getPetProfile(uid);
         Integer kcal = DailyCalories.forProfile(profile);
         value.setText(kcal == null ? "-- kcal" : kcal + " kcal");
+        if (feedNowAmountText != null) feedNowAmountText.setText(MealApproval.feedNowText(feedNowGrams()));
 
-        // ABF-4.2: grams per meal = daily calories / kcal per gram (Settings) / meals per day (Settings)
+        // ABF-4.2: grams per meal = daily calories / kcal per gram (Settings) / meals per day
+        // (the meals on the schedule, or the meal limit from Settings while there are none)
         SettingsStorage settings = new SettingsStorage(this);
+        int mealsPerDay = meals.isEmpty() ? settings.getMealLimit() : meals.size();
+        double kcalPerGram = settings.getKcalPerGram();
+        Integer vetPerDay = settings.getVetGramsPerDay();
+        // ABF-4.1: the food's calories, on the slim row under the tiles
+        TextView foodLabel = findViewById(R.id.textFoodLabelValue);
+        boolean labelSet = kcalPerGram != FoodLabel.NOT_SET;
+        foodLabel.setText(labelSet
+                ? FoodCalories.display(kcalPerGram, FoodCalories.unitFrom(settings.getFoodUnit()))
+                : "Add ›");
+        foodLabel.setTextColor(getColor(labelSet ? R.color.text_primary : R.color.accent_dark));
         TextView grams = findViewById(R.id.textGramsPerMeal);
-        grams.setText(GramsPerMeal.text(kcal, settings.getKcalPerGram(), settings.getMealLimit()));
-        boolean warning = GramsPerMeal.isWarning(kcal, settings.getKcalPerGram(), settings.getMealLimit());
-        grams.setTextColor(getColor(warning ? R.color.heart : R.color.text_secondary));
+        TextView label = findViewById(R.id.textGramsLabel);
+        View tile = findViewById(R.id.tileGramsPerMeal);
+        tile.setOnClickListener(v -> showVetAmountDialog());   // tap: set the amount from the vet
+
+        // The vet's amount comes first
+        if (vetPerDay != null) {
+            Integer perMeal = MealApproval.perMealFromDaily(vetPerDay, mealsPerDay);
+            label.setText("Per meal · vet");
+            grams.setTextSize(22);
+            grams.setText(perMeal == null ? "-- g" : perMeal + " g");
+            grams.setTextColor(getColor(perMeal == null ? R.color.heart : R.color.text_primary));
+            return;
+        }
+
+        // No food label yet: nothing to estimate, so ask for the amount
+        if (kcal != null && kcalPerGram == FoodLabel.NOT_SET) {
+            label.setText("Per meal");
+            grams.setText("Set amount ›");
+            grams.setTextSize(15);
+            grams.setTextColor(getColor(R.color.accent_dark));
+            return;
+        }
+        grams.setTextSize(22);
+        label.setText("Per meal");
+        GramsPerMeal.Result result = GramsPerMeal.perMeal(kcal, kcalPerGram, mealsPerDay);
+        if (result == null) {
+            grams.setText("-- g");
+            grams.setTextColor(getColor(R.color.text_primary));
+            return;
+        }
+        grams.setText(result.getGrams() + " g");
+        // Red when the feeder can't give it (under 10 g or over 500 g a meal)
+        grams.setTextColor(getColor(result.isSafe() ? R.color.text_primary : R.color.heart));
     }
 
     private void showBowlWeight(Integer grams) {
@@ -500,9 +552,25 @@ public class ScheduleActivity extends Activity {
         showMeals();
     }
 
-    /** FD-1.3: + Add meal adds the picked time and portion to the list (not saved yet). */
+    /** ABF-4: start the grams boxes with the current meal size, so the owner rarely has to type. */
+    private void prefillGrams() {
+        int grams = meals.isEmpty() ? 0 : meals.get(0).getGrams();
+        if (grams == 0) {
+            MealApproval.Card card = MealApproval.card(meals, suggestedGramsPerDay(), null);
+            if (card != null) grams = card.getSuggestedPerMeal();
+        }
+        if (grams > 0 && mealGramsInput.getText().length() == 0) mealGramsInput.setText(String.valueOf(grams));
+    }
+
+    /** FD-1.3: + Add meal adds the picked time and grams to the list (not saved yet). */
     private void onAddMealClicked() {
-        MealPlan.Meal meal = new MealPlan.Meal(timePicker.getHour(), timePicker.getMinute(), getSelectedPortion());
+        Integer grams = MealPlan.gramsFromInput(mealGramsInput.getText().toString());
+        if (grams == null) {
+            mealGramsInput.setError("Enter the grams for this meal (10 to 500)");
+            mealGramsInput.requestFocus();
+            return;
+        }
+        MealPlan.Meal meal = new MealPlan.Meal(timePicker.getHour(), timePicker.getMinute(), grams);
         MealPlan.AddResult result = MealPlan.add(meals, meal, new SettingsStorage(this).getMealLimit());
         if (result.getError() != null) {
             Toast.makeText(this, result.getError(), Toast.LENGTH_LONG).show();
@@ -512,7 +580,7 @@ public class ScheduleActivity extends Activity {
         showMeals();
     }
 
-    /** FD-1.3: the meals as chips, 3 per row ("08:00 S ×"). The next meal is light teal. */
+    /** FD-1.3: the meals as chips, 3 per row ("08:00 120g ×"). The next meal is light teal. */
     private void showMeals() {
         mealList.removeAllViews();
         Calendar now = Calendar.getInstance();
@@ -533,9 +601,9 @@ public class ScheduleActivity extends Activity {
             MealPlan.Meal meal = meals.get(i);
             View chip = getLayoutInflater().inflate(R.layout.item_meal_chip, row, false);
             ((TextView) chip.findViewById(R.id.mealTime)).setText(meal.getTimeText());
-            ((TextView) chip.findViewById(R.id.mealPortion)).setText(MealPlan.portionLetter(meal.getPortion()));
+            ((TextView) chip.findViewById(R.id.mealGrams)).setText(meal.getGrams() + "g");
             if (next != null && next.getMeal().equals(meal)) chip.setBackgroundResource(R.drawable.bg_meal_chip_next);
-            chip.setContentDescription(meal.getTimeText() + ", " + MealPlan.portionName(meal.getPortion()) + " portion");
+            chip.setContentDescription(meal.getTimeText() + ", " + MealPlan.gramsText(meal.getGrams()));
             View remove = chip.findViewById(R.id.mealRemove);
             remove.setContentDescription("Remove the " + meal.getTimeText() + " meal");
             final int index = i;
@@ -554,10 +622,209 @@ public class ScheduleActivity extends Activity {
             currentScheduleText.setTextColor(getColor(R.color.text_muted));
         } else {
             String count = MealPlan.countText(meals.size(), new SettingsStorage(this).getMealLimit());
-            currentScheduleText.setText(saved ? count : count + " · not saved yet");
+            String perDay = MealPlan.gramsPerDay(meals) + " g a day";   // ABF-4
+            currentScheduleText.setText(saved ? count + " · " + perDay : count + " · " + perDay + " · not saved yet");
             currentScheduleText.setGravity(android.view.Gravity.START);
             currentScheduleText.setTextColor(getColor(R.color.text_secondary));
         }
+        showSuggestion();
+        showDailyCalories(FirebaseAuth.getInstance().getUid());   // ABF-4.2 divides by the meals on screen
+    }
+
+    // ---------- ABF-2: suggested amount, Approve or Keep current ----------
+
+    /**
+     * ABF-2: grams of food per day suggested by ABF-4.2: the daily calories (ABF-1)
+     * divided by the kcal per gram from the food label (Settings, ABF-4.1).
+     * Null while the profile or the food label is missing.
+     */
+    private Integer suggestedGramsPerDay() {
+        // The vet's amount was set: no suggestion to approve
+        if (new SettingsStorage(this).getVetGramsPerDay() != null) return null;
+        String uid = FirebaseAuth.getInstance().getUid();
+        PetProfile profile = uid == null ? null : new DatabaseHelper(this).getPetProfile(uid);
+        Integer kcal = DailyCalories.forProfile(profile);
+        // GramsPerMeal with 1 meal a day = the grams for the whole day
+        GramsPerMeal.Result perDay = GramsPerMeal.perMeal(kcal, new SettingsStorage(this).getKcalPerGram(), 1);
+        return perDay == null ? null : perDay.getGrams();
+    }
+
+    /** ABF-2.1: shows the suggested amount next to the current one (hidden when nothing to ask). */
+    private void showSuggestion() {
+        View card = findViewById(R.id.cardMealSuggestion);
+        MealApproval.Card suggestion = MealApproval.card(meals, suggestedGramsPerDay(), storage.getKeptSuggestion());
+        if (suggestion == null) {
+            card.setVisibility(View.GONE);
+            return;
+        }
+        ((TextView) findViewById(R.id.textSuggestedAmount)).setText(suggestion.getSuggestedText());
+        ((TextView) findViewById(R.id.textCurrentAmount)).setText(suggestion.getCurrentText());
+        card.setVisibility(View.VISIBLE);
+    }
+
+    /** ABF-2.2: Approve shares the suggested amount between the meals and saves them for the feeder. */
+    private void onApproveSuggestion() {
+        Integer suggested = suggestedGramsPerDay();
+        List<MealPlan.Meal> approved = suggested == null ? null : MealApproval.approve(meals, suggested);
+        if (approved == null) {
+            Toast.makeText(this, "This amount can't be shared between the meals", Toast.LENGTH_LONG).show();
+            return;
+        }
+        meals = new ArrayList<>(approved);
+        mealGramsInput.setText(String.valueOf(approved.get(0).getGrams()));
+        saveMeals(meals);
+        Toast.makeText(this, "Approved: " + suggested + " g a day", Toast.LENGTH_SHORT).show();
+    }
+
+    /** ABF-2.1: Keep current hides this suggestion. A new, different one will be asked again. */
+    private void onKeepCurrent() {
+        Integer suggested = suggestedGramsPerDay();
+        if (suggested != null) storage.setKeptSuggestion(suggested);
+        showSuggestion();
+    }
+
+    /**
+     * Amount from the vet: grams per day, used instead of the app's estimate everywhere
+     * (Per meal tile, Feed now, the meals). "Use app's estimate" removes it.
+     */
+    private void showVetAmountDialog() {
+        SettingsStorage settings = new SettingsStorage(this);
+        Integer current = settings.getVetGramsPerDay();
+        View view = getLayoutInflater().inflate(R.layout.dialog_pair_feeder, null);
+        ((TextView) view.findViewById(R.id.dialogTitle)).setText("Amount from your vet");
+        String message = "Grams of food per day. The app uses it instead of its estimate, "
+                + "shared between your meals.";
+        if (settings.getKcalPerGram() == FoodLabel.NOT_SET && current == null) {
+            message += " Or add the Food calories to get the app's estimate.";
+        }
+        ((TextView) view.findViewById(R.id.dialogMessage)).setText(message);
+        EditText input = view.findViewById(R.id.dialogInput);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setHint("grams per day");
+        if (current != null) input.setText(String.valueOf(current));
+        TextView error = view.findViewById(R.id.dialogError);
+        Button other = view.findViewById(R.id.dialogCancel);
+        Button save = view.findViewById(R.id.dialogConfirm);
+        save.setText("Save");
+        other.setText(current != null ? "Use app's estimate" : "Cancel");
+
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(view).create();
+        if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_dialog);
+        other.setOnClickListener(v -> {
+            if (current != null) {                       // back to the app's estimate
+                settings.setVetGramsPerDay(null);
+                saveSettingsOnline(settings);
+                showMeals();
+                Toast.makeText(this, "Using the app's estimate", Toast.LENGTH_SHORT).show();
+            }
+            dialog.dismiss();
+        });
+        save.setOnClickListener(v -> {
+            Integer perDay = MealApproval.vetGramsFromInput(input.getText().toString());
+            if (perDay == null) {
+                error.setText("Enter the grams per day (" + MealPlan.MIN_MEAL_G + " to "
+                        + MealApproval.MAX_VET_GRAMS_PER_DAY + ")");
+                error.setVisibility(View.VISIBLE);
+                return;
+            }
+            List<MealPlan.Meal> shared = meals.isEmpty() ? null : MealPlan.shareDaily(meals, perDay);
+            if (!meals.isEmpty() && shared == null) {
+                error.setText("That doesn't fit " + meals.size() + " meals (" + MealPlan.MIN_MEAL_G
+                        + " to " + MealPlan.MAX_MEAL_G + " g each). Change the number of meals first.");
+                error.setVisibility(View.VISIBLE);
+                return;
+            }
+            settings.setVetGramsPerDay(perDay);
+            saveSettingsOnline(settings);
+            if (shared != null) {
+                meals = new ArrayList<>(shared);
+                mealGramsInput.setText(String.valueOf(shared.get(0).getGrams()));
+                saveMeals(meals);                         // the feeder uses it from the next meal
+            } else {
+                showMeals();
+            }
+            Toast.makeText(this, "Vet amount saved: " + perDay + " g a day", Toast.LENGTH_SHORT).show();
+            dialog.dismiss();
+        });
+        dialog.show();
+    }
+
+    /**
+     * ABF-4.1: Food calories. The owner types the number printed on the bag and picks its unit
+     * (kcal/kg, kcal/100 g or kcal/g). No math: the app turns it into kcal per gram.
+     */
+    private void showFoodLabelDialog() {
+        SettingsStorage settings = new SettingsStorage(this);
+        FoodCalories.FoodUnit unit = FoodCalories.unitFrom(settings.getFoodUnit());
+        View view = getLayoutInflater().inflate(R.layout.dialog_food_calories, null);
+        ((TextView) view.findViewById(R.id.foodDialogMessage)).setText(
+                "Type the calories printed on the food bag, then pick the unit it uses.");
+        EditText input = view.findViewById(R.id.foodDialogInput);
+        android.widget.RadioGroup units = view.findViewById(R.id.foodUnitGroup);
+        TextView error = view.findViewById(R.id.foodDialogError);
+        Button cancel = view.findViewById(R.id.foodDialogCancel);
+        Button save = view.findViewById(R.id.foodDialogSave);
+
+        // Start with what was saved, shown in its own unit
+        units.check(unitButton(unit));
+        if (settings.getKcalPerGram() != FoodLabel.NOT_SET) {
+            input.setText(FoodCalories.numberText(settings.getKcalPerGram(), unit));
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(view).create();
+        if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_dialog);
+        cancel.setOnClickListener(v -> dialog.dismiss());
+        save.setOnClickListener(v -> {
+            FoodCalories.FoodUnit picked = unitOf(units.getCheckedRadioButtonId());
+            Double kcalPerGram = FoodCalories.toKcalPerGram(input.getText().toString(), picked);
+            if (kcalPerGram == null) {
+                error.setText(FoodCalories.error(picked));
+                error.setVisibility(View.VISIBLE);
+                return;
+            }
+            settings.setKcalPerGram(kcalPerGram);
+            settings.setFoodUnit(picked.name());
+            saveSettingsOnline(settings);
+            showMeals();          // tiles, suggestion and Feed now use the new value
+            dialog.dismiss();
+        });
+        dialog.show();
+    }
+
+    private int unitButton(FoodCalories.FoodUnit unit) {
+        switch (unit) {
+            case PER_100G: return R.id.foodUnit100g;
+            case PER_G: return R.id.foodUnitG;
+            default: return R.id.foodUnitKg;
+        }
+    }
+
+    private FoodCalories.FoodUnit unitOf(int buttonId) {
+        if (buttonId == R.id.foodUnit100g) return FoodCalories.FoodUnit.PER_100G;
+        if (buttonId == R.id.foodUnitG) return FoodCalories.FoodUnit.PER_G;
+        return FoodCalories.FoodUnit.PER_KG;
+    }
+
+    /** Copies the settings to Firebase (settings/), like the Settings page does. */
+    private void saveSettingsOnline(SettingsStorage settings) {
+        String uid = FirebaseAuth.getInstance().getUid();
+        if (uid == null) return;
+        new PetCloudRepository(uid).saveSettings(settings.toMap(), error -> Unit.INSTANCE);
+    }
+
+    /** ⓘ: the suggestion is an estimate, check with your vet. */
+    private void showEstimateInfo() {
+        View view = getLayoutInflater().inflate(R.layout.dialog_pair_feeder, null);
+        ((TextView) view.findViewById(R.id.dialogTitle)).setText(MealApproval.ESTIMATE_TITLE);
+        ((TextView) view.findViewById(R.id.dialogMessage)).setText(MealApproval.ESTIMATE_TEXT);
+        view.findViewById(R.id.dialogInput).setVisibility(View.GONE);
+        view.findViewById(R.id.dialogCancel).setVisibility(View.GONE);
+        Button ok = view.findViewById(R.id.dialogConfirm);
+        ok.setText("Got it");
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(view).create();
+        if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_dialog);
+        ok.setOnClickListener(v -> dialog.dismiss());
+        dialog.show();
     }
 
     /**
@@ -569,7 +836,11 @@ public class ScheduleActivity extends Activity {
             onAddMealClicked();
             if (meals.isEmpty()) return;
         }
-        List<MealPlan.Meal> toSave = new ArrayList<>(meals);
+        saveMeals(new ArrayList<>(meals));
+    }
+
+    /** Saves the meals on the phone and in Firebase, or sends them by Bluetooth as a backup. */
+    private void saveMeals(List<MealPlan.Meal> toSave) {
         storage.saveMeals(toSave);
         showMeals();
 
@@ -604,27 +875,26 @@ public class ScheduleActivity extends Activity {
         });
     }
 
-    /**Turns the selected button into 1 (small), 2 (medium) or 3 (large).
-     */
-    private int getSelectedPortion() {
-        int checkedId = portionGroup.getCheckedRadioButtonId();
-        if (checkedId == R.id.portionSmall) return 1;
-        if (checkedId == R.id.portionLarge) return 3;
-        return 2;
-    }
-
-    private String portionName(int portion) {
-        if (portion == 1) return "small";
-        if (portion == 3) return "large";
-        return "medium";
-    }
-
     // FD-2.1: ask first, so the pet doesn't get an extra meal by accident
     /**
      * UI-8.3: check the daily meal limit from Settings before Feed now.
      * Counts today's meals from Firebase. Without Firebase, uses what the feeder said over Bluetooth.
      */
+    /** Feed now: one meal, the same grams as the Per meal tile (or the scheduled meal size). */
+    private Integer feedNowGrams() {
+        String uid = FirebaseAuth.getInstance().getUid();
+        PetProfile profile = uid == null ? null : new DatabaseHelper(this).getPetProfile(uid);
+        SettingsStorage settings = new SettingsStorage(this);
+        return MealApproval.feedNowGrams(DailyCalories.forProfile(profile), settings.getKcalPerGram(),
+                meals, settings.getMealLimit(), settings.getVetGramsPerDay());
+    }
+
     private void onFeedNowClicked() {
+        // ABF-4: there must be an amount first
+        if (feedNowGrams() == null) {
+            Toast.makeText(this, "Tap Per meal to set the amount first", Toast.LENGTH_LONG).show();
+            return;
+        }
         int limit = new SettingsStorage(this).getMealLimit();
         String uid = FirebaseAuth.getInstance().getUid();
         if (uid == null) {
@@ -651,18 +921,20 @@ public class ScheduleActivity extends Activity {
                     + " meals). You can change it in Settings.", Toast.LENGTH_LONG).show();
             return;
         }
-        int portion = getFeedNowPortion();
+        Integer gramsOrNull = feedNowGrams();
+        if (gramsOrNull == null) return;
+        int grams = gramsOrNull;
         new AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
                 .setTitle("Feed now?")
-                .setMessage("This gives your pet one " + portionName(portion).toLowerCase(Locale.getDefault()) + " portion right away.")
+                .setMessage("This gives your pet " + grams + " g right away.")
                 .setPositiveButton("Feed", (dialog, which) -> {
                     String uid = FirebaseAuth.getInstance().getUid();
                     if (uid != null) {
-                        new PetCloudRepository(uid).createFeedNow(portion, (commandId, error) -> {
+                        new PetCloudRepository(uid).createFeedNow(grams, (commandId, error) -> {
                             runOnUiThread(() -> {
                                 if (error != null) {
                                     if (feeder.isConnected()) {
-                                        feeder.send(FeederMessage.feedCommand(portion));
+                                        feeder.send(FeederMessage.feedCommand(grams));
                                         Toast.makeText(this, "Firebase unavailable; Feed Now sent by Bluetooth backup", Toast.LENGTH_LONG).show();
                                     } else {
                                         Toast.makeText(this, "Firebase feeding record failed: " + error, Toast.LENGTH_LONG).show();
@@ -675,7 +947,7 @@ public class ScheduleActivity extends Activity {
                         });
                     } else {
                         if (feeder.isConnected()) {
-                            feeder.send(FeederMessage.feedCommand(portion));
+                            feeder.send(FeederMessage.feedCommand(grams));
                         } else {
                             Toast.makeText(this, "Firebase is not signed in and feeder is not connected", Toast.LENGTH_SHORT).show();
                         }
@@ -685,11 +957,4 @@ public class ScheduleActivity extends Activity {
                 .show();
     }
 
-    // 1 = Small, 2 = Medium, 3 = Large (same numbers as the schedule)
-    private int getFeedNowPortion() {
-        int id = feedNowPortionGroup.getCheckedRadioButtonId();
-        if (id == R.id.feedNowSmall) return 1;
-        if (id == R.id.feedNowLarge) return 3;
-        return 2;
-    }
 }

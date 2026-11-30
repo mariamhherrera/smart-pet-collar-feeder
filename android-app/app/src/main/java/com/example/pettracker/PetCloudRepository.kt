@@ -326,7 +326,8 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
         return listener
     }
 
-    fun createFeedNow(portion: Int, onComplete: (String?, String?) -> Unit) {
+    /** ABF-4: Feed Now with [grams] (10 to 500). */
+    fun createFeedNow(grams: Int, onComplete: (String?, String?) -> Unit) {
         val commands = userRoot.child("feeder").child("commands")
         val commandRef = commands.push()
         val feedingRef = userRoot.child("feeder").child("feedings").push()
@@ -341,14 +342,14 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
             "type" to "FEED_NOW",
             "command" to "FEED",
             "source" to "manual",
-            "portion" to portion,
+            "targetGrams" to grams,
             "status" to "pending",
             "createdAt" to now,
             "feedingId" to feedingId
         )
         val feeding = mapOf(
             "time" to now,
-            "portion" to portion,
+            "targetGrams" to grams,
             "status" to "pending",
             "source" to "feed_now",
             "commandId" to commandId
@@ -366,7 +367,7 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
      * FD-1.3: saves the daily meals (up to 6) in feeder/schedule, and tells the feeder right away
      * with a SET_SCHEDULE command. The feeder also reads feeder/schedule every minute, in case
      * it missed the command. An empty list turns the schedule off.
-     * The first meal is also written as hour/minute/portion, for feeders with the older one-meal code.
+     * The first meal is also written as hour/minute/targetGrams, for feeders with the one-meal code.
      * The feeder adds each meal to feeder/feedings when it gives it.
      */
     fun saveSchedule(meals: List<MealPlan.Meal>, onComplete: (String?, String?) -> Unit) {
@@ -382,7 +383,7 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
             "meals" to list.ifEmpty { null },
             "hour" to first?.hour,
             "minute" to first?.minute,
-            "portion" to first?.portion,
+            "targetGrams" to first?.grams,
             "updatedAt" to now,
             "nextFeedingId" to null       // older versions made a planned meal here, no longer used
         )

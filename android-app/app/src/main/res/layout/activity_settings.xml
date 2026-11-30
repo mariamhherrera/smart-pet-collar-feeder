@@ -105,57 +105,6 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- ABF-4.1: kcal per gram from the food label. Saved with Save settings. -->
-            <LinearLayout
-                style="@style/Pt.Card"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Food calories"
-                    style="@style/Pt.Title" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="From the food bag's label. If it shows kcal/kg, divide by 1000 (3500 kcal/kg = 3.5)."
-                    style="@style/Pt.Body"
-                    android:textSize="12sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginTop="10dp">
-
-                    <EditText
-                        android:id="@+id/editKcalPerGram"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:minHeight="52dp"
-                        android:hint="e.g. 3.5"
-                        android:inputType="numberDecimal"
-                        android:maxLength="5"
-                        android:singleLine="true"
-                        android:background="@drawable/bg_input"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:textColor="@color/text_primary" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="kcal / g"
-                        style="@style/Pt.Body"
-                        android:layout_marginStart="12dp" />
-                </LinearLayout>
-            </LinearLayout>
-
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

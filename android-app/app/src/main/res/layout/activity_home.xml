@@ -503,31 +503,16 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <RadioGroup
-                    android:id="@+id/homeFeedPortionGroup"
+                <!-- Feed now gives one meal, the same grams as the Per meal tile on the Feeder page -->
+                <TextView
+                    android:id="@+id/textHomeFeedAmount"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginStart="-4dp"
-                    android:layout_marginEnd="-4dp">
-
-                    <RadioButton
-                        android:id="@+id/homeFeedSmall"
-                        style="@style/Pt.Chip"
-                        android:text="Small" />
-
-                    <RadioButton
-                        android:id="@+id/homeFeedMedium"
-                        style="@style/Pt.Chip"
-                        android:checked="true"
-                        android:text="Medium" />
-
-                    <RadioButton
-                        android:id="@+id/homeFeedLarge"
-                        style="@style/Pt.Chip"
-                        android:text="Large" />
-                </RadioGroup>
+                    android:text="Gives one meal"
+                    style="@style/Pt.Body"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:layout_marginTop="10dp" />
 
                 <!-- The button, with 3 paw prints that float up when a meal is sent (HomeActivity.playFeedAnimation) -->
                 <FrameLayout
@@ -569,7 +554,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:text="Pick a portion, then tap Feed now"
+                    android:text=""
                     style="@style/Pt.Body"
                     android:textSize="12sp"
                     android:layout_marginTop="10dp" />

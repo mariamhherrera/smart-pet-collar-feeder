@@ -7,16 +7,15 @@ import java.util.List;
 
 /**
  * FD-1.2: Saves the daily meals on the phone, so they are still there after the app is closed.
- * FD-1.3: up to 6 meals a day, saved as text like "08:00,1;19:30,2" (see MealPlan).
+ * FD-1.3: up to 6 meals a day, saved as text like "08:00,120;19:30,90" (see MealPlan).
+ * ABF-4: each meal is in grams. Meals saved before (small/medium/large) are dropped.
  */
 public class ScheduleStorage {
 
     private static final String FILE_NAME = "feeding_schedule";
     private static final String KEY_MEALS = "meals";
-    // The one meal saved by the older version of the app
-    private static final String KEY_HOUR = "hour";
-    private static final String KEY_MINUTE = "minute";
-    private static final String KEY_PORTION = "portion";
+    // ABF-2: the suggestion the owner answered "Keep current" to, so it is not asked again
+    private static final String KEY_KEPT_SUGGESTION = "keptSuggestion";
 
     private final SharedPreferences prefs;
 
@@ -31,12 +30,16 @@ public class ScheduleStorage {
 
     /** The saved meals, earliest first. Empty if none were saved. */
     public List<MealPlan.Meal> getMeals() {
-        if (!prefs.contains(KEY_MEALS) && prefs.contains(KEY_HOUR)) {
-            // Saved by the older version: keep that one meal
-            return MealPlan.fromText(String.format(java.util.Locale.US, "%02d:%02d,%d",
-                    prefs.getInt(KEY_HOUR, 7), prefs.getInt(KEY_MINUTE, 0), prefs.getInt(KEY_PORTION, 2)));
-        }
         return MealPlan.fromText(prefs.getString(KEY_MEALS, ""));
+    }
+
+    /** ABF-2: the suggested grams per day the owner chose to ignore, or null. */
+    public Integer getKeptSuggestion() {
+        return prefs.contains(KEY_KEPT_SUGGESTION) ? prefs.getInt(KEY_KEPT_SUGGESTION, 0) : null;
+    }
+
+    public void setKeptSuggestion(int gramsPerDay) {
+        prefs.edit().putInt(KEY_KEPT_SUGGESTION, gramsPerDay).apply();
     }
 
     /** True if at least one meal is saved. */
@@ -48,7 +51,8 @@ public class ScheduleStorage {
     // the next meal from now, or tomorrow's first one after the last meal of the day.
     public int getHour()    { MealPlan.Meal next = nextMeal(); return next != null ? next.getHour() : 7; }
     public int getMinute()  { MealPlan.Meal next = nextMeal(); return next != null ? next.getMinute() : 0; }
-    public int getPortion() { MealPlan.Meal next = nextMeal(); return next != null ? next.getPortion() : 2; }
+    /** ABF-4: grams of the next meal, or 0 when there are no meals. */
+    public int getGrams()   { MealPlan.Meal next = nextMeal(); return next != null ? next.getGrams() : 0; }
 
     private MealPlan.Meal nextMeal() {
         java.util.Calendar now = java.util.Calendar.getInstance();

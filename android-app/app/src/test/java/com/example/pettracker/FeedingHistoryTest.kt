@@ -61,10 +61,28 @@ class FeedingHistoryTest {
 
     @Test
     fun names() {
-        assertEquals("Small", FeedingHistory.portionName(1))
-        assertEquals("Large", FeedingHistory.portionName(3))
+        assertEquals("Small", FeedingHistory.oldPortionName(1))
+        assertEquals("Large", FeedingHistory.oldPortionName(3))
         assertEquals("Feed Now", FeedingHistory.sourceName("feed_now"))
         assertEquals("Scheduled", FeedingHistory.sourceName("scheduled"))
         assertEquals("No reply from the feeder", FeedingHistory.stateName(State.NO_REPLY))
+    }
+
+    // ---------- ABF-4: grams ----------
+
+    @Test
+    fun amountShowsWhatTheScaleMeasured() {
+        val given = mapOf<String, Any?>("time" to now - 60_000L, "status" to "fed", "targetGrams" to 65L,
+            "grams" to 63L, "source" to "scheduled")
+        val failed = mapOf<String, Any?>("time" to now - 60_000L, "status" to "failed", "targetGrams" to 65L,
+            "grams" to 0L, "source" to "feed_now", "result" to "ERR NO FOOD")
+        val meals = FeedingHistory.fromRows(listOf(given, failed), now)
+        assertEquals(listOf("63 g", "65 g planned"), meals.map { FeedingHistory.amountText(it) })
+    }
+
+    @Test
+    fun mealsSavedBeforeGramsStillShowTheirSize() {
+        val old = FeedingHistory.fromRows(listOf(row(now - 60_000L, "fed", portion = 3)), now).single()
+        assertEquals("Large portion", FeedingHistory.amountText(old))
     }
 }

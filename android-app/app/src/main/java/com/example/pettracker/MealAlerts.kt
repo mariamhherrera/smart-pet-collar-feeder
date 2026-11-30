@@ -11,6 +11,8 @@ import kotlin.math.abs
  * The feeder marks a meal "failed" with a result such as:
  *  - "ERR NO FOOD"     less than 5 g reached the bowl (empty hopper or jammed plate) (FD-3.3)
  *  - "ERR OFFLINE"     the feeder was offline when the meal was due
+ *  - "ERR SHORT 60/120"  only part of the meal came out (ABF-4: the container ran low)
+ *  - "ERR NO SCALE"    the bowl scale did not answer, so the feeder did not pour (SIM-2)
  *  - "ERR DAILY LIMIT" / "ERR COOLDOWN"  the feeder's own safety rules skipped the meal on purpose
  *
  * Rules:
@@ -37,8 +39,20 @@ object MealAlerts {
             r in ruleSkips -> null
             r.startsWith("ERR NO FOOD") -> "No food came out. The hopper may be empty or the plate is jammed."
             r.startsWith("ERR OFFLINE") -> "The feeder was offline, so the meal was not given."
+            r.startsWith("ERR SHORT ") -> shortText(r.removePrefix("ERR SHORT ").trim())
+            r.startsWith("ERR NO SCALE") -> "The bowl scale is not working, so the feeder did not pour."
             else -> "The feeder could not give this meal."
         }
+    }
+
+    /** "ERR SHORT 60/120" -> "Only 60 g of 120 g came out. The food container may be running low." */
+    private fun shortText(amounts: String): String {
+        val parts = amounts.split("/")
+        val given = parts.getOrNull(0)?.toIntOrNull()
+        val target = parts.getOrNull(1)?.toIntOrNull()
+        val start = if (given != null && target != null) "Only $given g of $target g came out."
+                    else "Only part of the meal came out."
+        return "$start The food container may be running low."
     }
 
     /**
@@ -56,9 +70,16 @@ object MealAlerts {
             // updatedAt = when the feeder wrote the result; time = when the meal was due.
             val whenFailed = (row["updatedAt"] as? Number)?.toLong() ?: (row["time"] as? Number)?.toLong() ?: 0L
             if (whenFailed <= 0 || now - whenFailed > RECENT_MS) return@mapNotNull null
-            val portion = FeedingHistory.portionName((row["portion"] as? Number)?.toInt() ?: 2).lowercase()
+            val target = (row["targetGrams"] as? Number)?.toInt()
+            val oldPortion = (row["portion"] as? Number)?.toInt()
+            val amount = when {
+                target != null -> "$target g"                                       // ABF-4
+                oldPortion != null -> FeedingHistory.oldPortionName(oldPortion).lowercase()
+                else -> null
+            }
             val source = if (row["source"]?.toString() == "scheduled") "scheduled" else "Feed Now"
-            Alert(id, "Meal not given", "The $source $portion meal failed. $text Try Feed Now.")
+            val meal = if (amount != null) "$source $amount meal" else "$source meal"
+            Alert(id, "Meal not given", "The $meal failed. $text Check the bowl before feeding again.")
         }
 
     // ---------- SIM-2 fix: scheduled meal with no answer from the feeder ----------

@@ -5,7 +5,7 @@ import java.util.Locale
 
 /** One answer from the feeder. */
 sealed class FeederReply {
-    /** A portion was given. [feedsToday] counts this feed too, so the first one is 1. */
+    /** A meal was given. [feedsToday] counts this feed too, so the first one is 1. */
     data class Fed(val feedsToday: Int) : FeederReply()
 
     /** Ignored: the last feed was less than 3 seconds ago (double tap). */
@@ -15,7 +15,7 @@ sealed class FeederReply {
     object DailyLimit : FeederReply()
 
     /** The feeder saved the schedule. */
-    data class ScheduleSaved(val hour: Int, val minute: Int, val portion: Int) : FeederReply()
+    data class ScheduleSaved(val hour: Int, val minute: Int, val grams: Int) : FeederReply()
 
     /** FD-1.3: the feeder saved the list of daily meals ([count] meals). */
     data class MealsSaved(val count: Int) : FeederReply()
@@ -38,6 +38,12 @@ sealed class FeederReply {
     /** FD-4.3: the IR sensor has no reading yet (not plugged in, or still starting). */
     object NoFoodLevel : FeederReply()
 
+    /**
+     * ABF-4: the feeder tried but the meal was not (fully) given:
+     * ERR NO FOOD, ERR NO SCALE or ERR SHORT 60/120. [result] is the feeder's text.
+     */
+    data class MealNotGiven(val result: String) : FeederReply()
+
     /** The feeder refused a command because its format was wrong. */
     object BadCommand : FeederReply()
 
@@ -49,15 +55,16 @@ sealed class FeederReply {
  * The messages between the app and the feeder, as written by
  * firmware/feeder/feeder_bluetooth/feeder_bluetooth.ino:
  *
- *     app sends:      FEED  |  FEED,2  |  MEALS,08:00,1;19:30,2  |  MEALS,NONE
+ *     app sends:      FEED,120  |  MEALS,08:00,120;19:30,90  |  MEALS,NONE
  *                     SCHEDULE,07:30,2 (one meal, older versions)  |  TIME,21:45:00  |  LIMIT,3  |  LEVEL
- *     feeder replies: OK FED 3  |  ERR COOLDOWN  |  ERR DAILY LIMIT  |  OK MEALS 2  |  OK SCHEDULE 07:30 2
+ *     feeder replies: OK FED 3  |  ERR COOLDOWN  |  ERR DAILY LIMIT  |  OK MEALS 2  |  OK SCHEDULE 07:30 120G
+ *                     ERR NO FOOD  |  ERR NO SCALE  |  ERR SHORT 60/120
  *                     OK TIME  |  OK LIMIT 3  |  OK LEVEL 63  |  ERR NO LEVEL
  *                     ERR BAD ...  |  ERR UNKNOWN <message>
  *     feeder sends by itself at the scheduled time:
  *                     SCHEDULED OK FED 2  |  SCHEDULED ERR DAILY LIMIT
  *
- * Portions: 1 = small, 2 = medium, 3 = large.
+ * ABF-4: meals are in grams, 10 to 500 (the feeder weighs the bowl as it pours).
  * See the "Feeder commands" section of docs/bluetooth_protocol.md.
  */
 object FeederMessage {
@@ -65,15 +72,12 @@ object FeederMessage {
     /** The Bluetooth name the feeder firmware gives itself (SerialBT.begin in the .ino). */
     const val DEVICE_NAME = "PetFeeder_ESP32"
 
-    /** The command that gives one medium portion. */
-    const val FEED = "FEED"
-
-    /** Gives one portion right away, for example FEED,3. */
+    /** ABF-4: gives this many grams right away, for example FEED,120. */
     @JvmStatic
-    fun feedCommand(portion: Int): String = "FEED,$portion"
+    fun feedCommand(grams: Int): String = "FEED,$grams"
 
     /**
-     * FD-1.3: saves all the daily meals, for example MEALS,08:00,1;19:30,2.
+     * FD-1.3: saves all the daily meals, for example MEALS,08:00,120;19:30,90 (grams, ABF-4).
      * MEALS,NONE removes them all.
      */
     @JvmStatic
@@ -82,10 +86,10 @@ object FeederMessage {
         return "MEALS," + text.ifEmpty { "NONE" }
     }
 
-    /** Saves one daily feeding time and portion, for example SCHEDULE,07:30,2. */
+    /** Saves one daily feeding time and grams, for example SCHEDULE,07:30,120. */
     @JvmStatic
-    fun scheduleCommand(hour: Int, minute: Int, portion: Int): String =
-        String.format(Locale.US, "SCHEDULE,%02d:%02d,%d", hour, minute, portion)
+    fun scheduleCommand(hour: Int, minute: Int, grams: Int): String =
+        String.format(Locale.US, "SCHEDULE,%02d:%02d,%d", hour, minute, grams)
 
     /** Tells the feeder what time it is, for example TIME,21:45:00. */
     @JvmStatic
@@ -126,13 +130,13 @@ object FeederMessage {
             return FeederReply.Fed(fed)
         }
         if (text.startsWith("OK SCHEDULE ")) {
-            // OK SCHEDULE 07:30 2
+            // OK SCHEDULE 07:30 120G
             val parts = text.removePrefix("OK SCHEDULE ").trim().split(' ', ':')
             if (parts.size != 3) return null
             val hour = parts[0].toIntOrNull() ?: return null
             val minute = parts[1].toIntOrNull() ?: return null
-            val portion = parts[2].toIntOrNull() ?: return null
-            return FeederReply.ScheduleSaved(hour, minute, portion)
+            val grams = parts[2].removeSuffix("G").toIntOrNull() ?: return null
+            return FeederReply.ScheduleSaved(hour, minute, grams)
         }
         if (text.startsWith("OK MEALS ")) {
             val count = text.removePrefix("OK MEALS ").trim().toIntOrNull() ?: return null
@@ -150,6 +154,9 @@ object FeederMessage {
         if (text == "ERR NO LEVEL") return FeederReply.NoFoodLevel
         if (text == "ERR COOLDOWN") return FeederReply.Cooldown
         if (text == "ERR DAILY LIMIT") return FeederReply.DailyLimit
+        if (text == "ERR NO FOOD" || text == "ERR NO SCALE" || text.startsWith("ERR SHORT ")) {
+            return FeederReply.MealNotGiven(text)
+        }
         if (text.startsWith("ERR BAD")) return FeederReply.BadCommand
         if (text.startsWith("ERR UNKNOWN")) {
             return FeederReply.Unknown(text.removePrefix("ERR UNKNOWN").trim())
@@ -182,6 +189,8 @@ object FeederMessage {
             FeederReply.ScheduledSkipped -> "Scheduled meal skipped, daily limit reached"
             is FeederReply.FoodLevel -> "Food left: ${reply.percent}%"
             FeederReply.NoFoodLevel -> "The feeder can't measure the food right now"
+            is FeederReply.MealNotGiven -> com.example.pettracker.MealAlerts.reason(reply.result)
+                ?: "The feeder could not give this meal"
             FeederReply.BadCommand -> "The feeder refused the command"
             is FeederReply.Unknown -> "The feeder did not understand the command"
         }

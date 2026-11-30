@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Little dot before a widget row. Coloured in code (green home, rose away, battery colour). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/text_secondary" />
+    <size android:width="8dp" android:height="8dp" />
+</shape>

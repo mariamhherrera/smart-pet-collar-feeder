@@ -7,4 +7,9 @@
         <item>Dog</item>
         <item>Cat</item>
     </string-array>
+    <!-- Home-screen widgets (PetWidgets) -->
+    <string name="widget_small_label">Pet now</string>
+    <string name="widget_small_description">What your pet is doing right now, and the collar battery</string>
+    <string name="widget_medium_label">Pet\'s day</string>
+    <string name="widget_medium_description">Today\'s goal ring and streak, location, next meal, battery and Find my pet</string>
 </resources>

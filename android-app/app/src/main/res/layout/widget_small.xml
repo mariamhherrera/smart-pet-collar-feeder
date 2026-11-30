@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small home-screen widget (2x2): the pet's Activity scene, name, what it is doing, battery.
+     Filled in by PetWidgets.smallViews(). The texts here are what the widget picker preview shows. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widgetSmallRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_widget"
+    android:clipToOutline="true">
+
+    <ImageView
+        android:id="@+id/widgetSmallScene"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:src="@drawable/scene_act_rest"
+        android:importantForAccessibility="no" />
+
+    <ImageView
+        android:id="@+id/widgetSmallPet"
+        android:layout_width="112dp"
+        android:layout_height="78dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="4dp"
+        android:layout_marginBottom="4dp"
+        android:src="@drawable/ill_dog_resting"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="44dp"
+        android:padding="12dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widgetSmallName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Locky"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="@color/text_primary"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/widgetSmallStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Resting · since 18:15"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:textColor="@color/text_on_scene"
+            android:maxLines="2" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widgetSmallBattery"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_margin="10dp"
+        android:background="@drawable/bg_widget_pill"
+        android:paddingStart="7dp"
+        android:paddingEnd="7dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp"
+        android:text="95%"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        android:textColor="@color/good" />
+</FrameLayout>

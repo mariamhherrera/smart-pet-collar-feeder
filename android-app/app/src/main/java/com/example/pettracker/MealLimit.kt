@@ -11,14 +11,25 @@ object MealLimit {
     /** These do not count as a meal given: planned, failed or skipped feedings. */
     private val notGiven = setOf("scheduled", "failed", "skipped", "error", "cancelled")
 
+    /**
+     * True if this feeding counts as a meal given, the same way the feeder counts it.
+     * A meal where only part came out ("ERR SHORT 60/120") is marked failed so the owner gets
+     * an alert, but food did come out and the feeder counts it toward its daily limit.
+     * So the app counts it too, or Home could say "2 of 3" while the feeder is at 3 of 3.
+     */
+    private fun counts(row: Map<*, *>): Boolean {
+        val status = row["status"]?.toString()?.lowercase() ?: ""
+        if (status !in notGiven) return true
+        return status == "failed" && row["result"]?.toString()?.trim()?.uppercase()?.startsWith("ERR SHORT") == true
+    }
+
     /** Number of meals given since midnight (phone time). */
     @JvmStatic
     fun mealsToday(feedings: List<Map<*, *>>, now: Long = System.currentTimeMillis()): Int {
         val midnight = startOfDay(now)
         return feedings.count { row ->
             val time = (row["time"] as? Number)?.toLong() ?: (row["time"] as? String)?.toLongOrNull() ?: 0L
-            val status = row["status"]?.toString()?.lowercase() ?: ""
-            time in midnight..now && status !in notGiven
+            time in midnight..now && counts(row)
         }
     }
 
@@ -70,7 +81,7 @@ object MealLimit {
 
     /** True if this feeding was really given (used by the History graphs, UI-6.2). */
     @JvmStatic
-    fun wasGiven(row: Map<*, *>): Boolean = row["status"]?.toString()?.lowercase() !in notGiven
+    fun wasGiven(row: Map<*, *>): Boolean = counts(row)
 
     /** Meals given on each of the last [days] days, oldest first (for the History graph). */
     @JvmStatic
@@ -79,8 +90,7 @@ object MealLimit {
         val today = startOfDay(now)
         for (row in feedings) {
             val time = (row["time"] as? Number)?.toLong() ?: continue
-            val status = row["status"]?.toString()?.lowercase() ?: ""
-            if (status in notGiven || time > now) continue
+            if (!counts(row) || time > now) continue
             val daysAgo = daysBetween(startOfDay(time), today)
             if (daysAgo in 0 until days) counts[days - 1 - daysAgo]++
         }

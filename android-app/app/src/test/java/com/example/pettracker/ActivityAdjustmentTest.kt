@@ -127,4 +127,46 @@ class ActivityAdjustmentTest {
             assertTrue("recent=$recent gave ${s.calories}", abs(s.calories - base) <= base * 0.10 + 0.5)
         }
     }
+
+    // ---------- ABF-3.2 on the Feeder page ----------
+
+    @Test
+    fun changeFromTheCollarData() {
+        assertEquals(0.05, ActivityAdjustment.changeFromDays(days(same(60), same(66)), now), 0.0001)
+        assertEquals(0.0, ActivityAdjustment.changeFromDays(emptyMap(), now), 0.0)     // no collar data
+        assertEquals("2026-10-30", ActivityAdjustment.firstDayToLoad(now))
+    }
+
+    @Test
+    fun adjustedCaloriesStayWithinTenPercent() {
+        assertEquals(496, ActivityAdjustment.adjustedCalories(472, 0.05))
+        assertEquals(519, ActivityAdjustment.adjustedCalories(472, 0.5))     // capped at +10%
+        assertEquals(null, ActivityAdjustment.adjustedCalories(null, 0.05))
+    }
+
+    @Test
+    fun textsForTheFeederPage() {
+        assertEquals("+5%", ActivityAdjustment.changeText(0.05))
+        assertEquals("−10%", ActivityAdjustment.changeText(-0.1))
+        assertEquals("", ActivityAdjustment.changeText(0.0))
+        assertEquals("More active this week: +5%", ActivityAdjustment.reasonText(0.05))
+        assertEquals("Calmer this week: −10%", ActivityAdjustment.reasonText(-0.1))
+        assertEquals(null, ActivityAdjustment.reasonText(0.0))
+    }
+
+    // ---------- SIM-1.3 fix: never past 10% because of rounding ----------
+
+    @Test
+    fun roundingStaysInsideTheBand() {
+        // Charlie, 3.9 kcal/g, 2 meals, +10%: 519 kcal -> 66.5 g would round to 67 g (+10.7%)
+        val up = ActivityAdjustment.safeGramsPerMeal(472, 519, 3.9, 2)
+        assertEquals(66, up)
+        assertTrue(up * 2 * 3.9 <= 472 * 1.10)
+        // -10%: 425 kcal -> 54.5 g would round to 54 g (-10.8%)
+        val down = ActivityAdjustment.safeGramsPerMeal(472, 425, 3.9, 2)
+        assertEquals(55, down)
+        assertTrue(down * 2 * 3.9 >= 472 * 0.90)
+        // In the middle nothing changes: 472 kcal -> 60.5 g -> 61 g
+        assertEquals(61, ActivityAdjustment.safeGramsPerMeal(472, 472, 3.9, 2))
+    }
 }

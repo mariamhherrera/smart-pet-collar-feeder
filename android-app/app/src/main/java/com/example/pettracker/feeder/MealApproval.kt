@@ -1,6 +1,6 @@
 package com.example.pettracker.feeder
 
-import com.example.pettracker.GramsPerMeal
+import com.example.pettracker.ActivityAdjustment
 import kotlin.math.abs
 
 /**
@@ -58,16 +58,28 @@ object MealApproval {
      * The meals per day are the meals on the schedule, or the meal limit while there are none.
      */
     @JvmStatic
-    fun feedNowGrams(dailyCalories: Int?, kcalPerGram: Double, meals: List<MealPlan.Meal>, mealLimit: Int,
-                     vetGramsPerDay: Int?): Int? {
+    fun feedNowGrams(baseCalories: Int?, activityChange: Double, kcalPerGram: Double,
+                     meals: List<MealPlan.Meal>, mealLimit: Int, vetGramsPerDay: Int?): Int? {
         val mealsPerDay = if (meals.isEmpty()) mealLimit else meals.size
         // The vet's amount always comes first
         if (vetGramsPerDay != null) {
             perMealFromDaily(vetGramsPerDay, mealsPerDay)?.let { return it }
         }
-        val perMeal = GramsPerMeal.perMeal(dailyCalories, kcalPerGram, mealsPerDay)
-        if (perMeal != null && perMeal.isSafe) return perMeal.grams
+        estimatedPerMeal(baseCalories, activityChange, kcalPerGram, mealsPerDay)
+            ?.takeIf { MealPlan.gramsAreValid(it) }?.let { return it }
         return MealPlan.sorted(meals).firstOrNull()?.grams
+    }
+
+    /**
+     * The app's estimate per meal: ABF-1 calories with this week's activity (ABF-3),
+     * turned into grams (ABF-4.2) and kept inside ±10% of the formula (SIM-1.3 fix).
+     * Null without a profile or a food label. Can be outside 10 to 500 g: check before feeding.
+     */
+    @JvmStatic
+    fun estimatedPerMeal(baseCalories: Int?, activityChange: Double, kcalPerGram: Double, mealsPerDay: Int): Int? {
+        if (baseCalories == null || baseCalories <= 0 || kcalPerGram <= 0.0 || mealsPerDay < 1) return null
+        val calories = ActivityAdjustment.adjustedCalories(baseCalories, activityChange) ?: return null
+        return ActivityAdjustment.safeGramsPerMeal(baseCalories, calories, kcalPerGram, mealsPerDay)
     }
 
     // ---------- Amount from the vet ----------

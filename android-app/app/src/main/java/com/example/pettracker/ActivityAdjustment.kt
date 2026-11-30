@@ -1,6 +1,8 @@
 package com.example.pettracker
 
 import java.util.Calendar
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
@@ -105,6 +107,60 @@ object ActivityAdjustment {
             olderWeek = olderWeek,
             enoughData = enoughData(thisWeek, olderWeek)
         )
+    }
+
+    // ---------- ABF-3.2: used by the Feeder page (suggestion, tiles, Feed now) ----------
+
+    /** The first day to load from Firebase: 15 days ago covers both compared weeks. */
+    @JvmStatic
+    fun firstDayToLoad(now: Long): String = HistoryRange.dayKey(daysBefore(now, 15))
+
+    /** This week's change from the collar data, as a fraction (0.05 = +5%), 0 without enough data. */
+    @JvmStatic
+    fun changeFromDays(days: Map<String, Map<*, *>>, now: Long): Double {
+        val (recent, older) = comparedWeeks(now)
+        return change(week(days, recent), week(days, older))
+    }
+
+    /** The ABF-1 calories with this week's change (never more than 10% away). Null without a profile. */
+    @JvmStatic
+    fun adjustedCalories(baseCalories: Int?, change: Double): Int? =
+        baseCalories?.let { (it * (1 + change.coerceIn(-MAX_CHANGE, MAX_CHANGE))).roundToInt() }
+
+    /**
+     * SIM-1.3 fix: grams per meal for [calories] (ABF-4.2), kept inside ±10% of the formula
+     * ([baseCalories], ABF-1). Normal rounding can push a meal just past 10%
+     * (66.6 g -> 67 g = +10.7% for Charlie), so near the edges it rounds towards the middle.
+     * Same rule as simulation/portion_rules.py safe_grams_per_meal().
+     */
+    @JvmStatic
+    fun safeGramsPerMeal(baseCalories: Int, calories: Int, kcalPerGram: Double, mealsPerDay: Int): Int {
+        val grams = (calories / kcalPerGram / mealsPerDay).roundToInt()
+        val lowest = ceil(baseCalories * (1 - MAX_CHANGE) / kcalPerGram / mealsPerDay).toInt()
+        val highest = floor(baseCalories * (1 + MAX_CHANGE) / kcalPerGram / mealsPerDay).toInt()
+        return grams.coerceIn(lowest, maxOf(lowest, highest))
+    }
+
+    /** "+5%" / "−10%" for the Calories tile, or "" when nothing changed. */
+    @JvmStatic
+    fun changeText(change: Double): String {
+        val percent = (change * 100).roundToInt()
+        return when {
+            percent > 0 -> "+$percent%"
+            percent < 0 -> "−${-percent}%"
+            else -> ""
+        }
+    }
+
+    /** The line in the suggestion card, or null when nothing changed. */
+    @JvmStatic
+    fun reasonText(change: Double): String? {
+        val percent = (change * 100).roundToInt()
+        return when {
+            percent > 0 -> "More active this week: +$percent%"
+            percent < 0 -> "Calmer this week: −${-percent}%"
+            else -> null
+        }
     }
 
     private fun daysBefore(now: Long, days: Int): Long =

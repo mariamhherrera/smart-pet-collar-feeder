@@ -16,6 +16,8 @@ public class ScheduleStorage {
     private static final String KEY_MEALS = "meals";
     // ABF-2: the suggestion the owner answered "Keep current" to, so it is not asked again
     private static final String KEY_KEPT_SUGGESTION = "keptSuggestion";
+    // ABF-3: this week's activity change, worked out on the Feeder page, so Home uses the same amount
+    private static final String KEY_ACTIVITY_CHANGE = "activityChange";
 
     private final SharedPreferences prefs;
 
@@ -40,6 +42,15 @@ public class ScheduleStorage {
 
     public void setKeptSuggestion(int gramsPerDay) {
         prefs.edit().putInt(KEY_KEPT_SUGGESTION, gramsPerDay).apply();
+    }
+
+    /** ABF-3: this week's activity change (0.05 = +5%), 0 until the Feeder page worked it out. */
+    public double getActivityChange() {
+        return prefs.getFloat(KEY_ACTIVITY_CHANGE, 0f);
+    }
+
+    public void setActivityChange(double change) {
+        prefs.edit().putFloat(KEY_ACTIVITY_CHANGE, (float) change).apply();
     }
 
     /** True if at least one meal is saved. */

@@ -331,7 +331,9 @@ class HomeActivity : Activity() {
     private fun feedNowGrams(): Int? {
         val profile = auth.currentUser?.uid?.let { database.getPetProfile(it) }
         val settings = SettingsStorage(this)
-        return MealApproval.feedNowGrams(DailyCalories.forProfile(profile), settings.kcalPerGram,
+        // Same amount as the Feeder page: this week's activity (ABF-3), inside ±10% (SIM-1.3)
+        return MealApproval.feedNowGrams(DailyCalories.forProfile(profile), ScheduleStorage(this).activityChange,
+            settings.kcalPerGram,
             ScheduleStorage(this).meals, settings.mealLimit, settings.vetGramsPerDay)
     }
 

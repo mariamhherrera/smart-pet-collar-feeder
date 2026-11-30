@@ -71,6 +71,11 @@ class HomeActivity : Activity() {
     private var activeMinutesToday = 0L               // greeting: walking + running today (COL-2.3)
     private var lastLocation: CollarReading? = null // newest reading that had a GPS position
 
+    // Activity card: dog or cat pictures (pet profile Species), and the newest activity from the collar
+    private var petIsCat = false
+    private var lastActivity: String? = null
+    private var lastStepsPerSecond: Double? = null
+
     // Feeder (FD-2.1): one Bluetooth link to PetFeeder_ESP32
     private var feederLink: BluetoothLink? = null
     private var feederConnected = false
@@ -100,6 +105,7 @@ class HomeActivity : Activity() {
         // Location and Next meal boxes: cut the scene drawings to the round corners
         findViewById<View>(R.id.cardLocation).clipToOutline = true
         findViewById<View>(R.id.cardNextMeal).clipToOutline = true
+        findViewById<View>(R.id.cardActivity).clipToOutline = true
 
         // Pencil on the Next meal box: opens the meal schedule
         findViewById<View>(R.id.buttonSchedule).setOnClickListener {
@@ -285,6 +291,7 @@ class HomeActivity : Activity() {
     private fun showPetInformation() {
         val user = auth.currentUser ?: return
         val profile = database.getPetProfile(user.uid)
+        showPetKind(profile?.species)
 
         findViewById<TextView>(R.id.textPetName).text =
             profile?.name?.let { "Hi, $it!" } ?: "Add your pet"
@@ -297,6 +304,7 @@ class HomeActivity : Activity() {
                     findViewById<TextView>(R.id.textPetName).text = "Hi, ${synced.name}!"
                     showGreeting()
                 }
+                if (!isFinishing && synced != null) showPetKind(synced.species)
             }
         }
 
@@ -441,8 +449,7 @@ class HomeActivity : Activity() {
 
         if (collarId == null) {
             showCollarOnline()
-            textActivity.text = "No collar linked"
-            findViewById<TextView>(R.id.textActivityTime).text = "Pair it in the pet profile (top right)"
+            showActivityPlain("No collar linked", "Pair it in the pet profile (top right)")
         }
 
         // Greeting: last night's sleep (the collar saves it under this morning's date)
@@ -466,9 +473,7 @@ class HomeActivity : Activity() {
                     cloud.saveReadingToHistory(reading)
 
                     // COL-2.2: Resting / Walking / Running ("Measuring…" for the first 4 seconds)
-                    textActivity.text = reading.activityLabel() ?: "Measuring…"
-                    val pace = reading.stepsPerSecond?.let { " · %.1f steps/s".format(it) } ?: ""
-                    findViewById<TextView>(R.id.textActivityTime).text = "Updated " + clock(lastCollarReadingTime) + pace
+                    showActivityCard(reading.activity, reading.stepsPerSecond)
                     if (reading.hasLocation()) lastLocation = reading
                     showLocationAndAlerts()
                 }
@@ -513,12 +518,12 @@ class HomeActivity : Activity() {
         when (SafeZone.status(spot, settings.homeLatitude, settings.homeLongitude, settings.safeRadius)) {
             SafeZone.Status.NO_GPS -> {
                 showLocationLook(LOOK_PLAIN, "No GPS signal")
-                note.text = "Go outside or near a window"
+                note.text = "Try near a window"
             }
             SafeZone.Status.NO_HOME -> {
                 // COL-9.4: "Found" only when the collar really sent a position (same as the Collar page)
                 showLocationLook(LOOK_PLAIN, if (spot != null) "Found" else "No GPS signal")
-                note.text = if (spot != null) "Set home in Settings" else "Go outside or near a window"
+                note.text = if (spot != null) "Set home in Settings" else "Try near a window"
             }
             else -> {
                 val meters = SafeZone.distanceMeters(settings.homeLatitude!!, settings.homeLongitude!!,
@@ -540,6 +545,71 @@ class HomeActivity : Activity() {
         val alertBox = findViewById<TextView>(R.id.textAlert)
         alertBox.text = alerts.joinToString("\n")
         alertBox.visibility = if (alerts.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+    }
+
+    /** Dog or cat pictures, from the Species in the pet profile. Redraws the Activity card if it changed. */
+    private fun showPetKind(species: String?) {
+        val cat = PetPictures.isCat(species)
+        if (cat == petIsCat) return
+        petIsCat = cat
+        if (lastActivity != null) showActivityCard(lastActivity, lastStepsPerSecond)
+    }
+
+    /**
+     * COL-2.2 Activity card: a little scene with the pet asleep, walking or running
+     * (dog or cat, PetPictures), the word, a friendly line from ActivityLine
+     * ("Chilling since 18:15", "Out for a stroll · 12 min", "Zoomies! · 3 min") and a steps/s pill.
+     */
+    private fun showActivityCard(activity: String?, stepsPerSecond: Double?) {
+        val scene = PetPictures.scene(activity, petIsCat)
+        val pet = PetPictures.pet(activity, petIsCat)
+        val label = when (activity) {
+            "resting" -> "Resting"
+            "walking" -> "Walking"
+            "running" -> "Running"
+            else -> null
+        }
+        if (scene == null || pet == null || label == null) {
+            // The collar needs its first 4 seconds to know
+            showActivityPlain("Measuring…", "Updated " + clock(lastCollarReadingTime))
+            return
+        }
+        lastActivity = activity
+        lastStepsPerSecond = stepsPerSecond
+
+        // When did this activity start? Saved, so it is still right after the app is closed and opened.
+        val now = if (lastCollarReadingTime > 0) lastCollarReadingTime else System.currentTimeMillis()
+        val saved = getSharedPreferences("activity_card", MODE_PRIVATE)
+        val since = ActivityLine.since(saved.getString("activity", null), saved.getLong("since", 0L), activity!!, now)
+        saved.edit().putString("activity", activity).putLong("since", since).apply()
+
+        val color = getColor(when (activity) {
+            "resting" -> R.color.resting
+            "walking" -> R.color.primary
+            else -> R.color.accent
+        })
+        findViewById<ImageView>(R.id.imageActivityScene).apply { setImageResource(scene); visibility = View.VISIBLE }
+        findViewById<ImageView>(R.id.imageActivityPet).apply { setImageResource(pet); visibility = View.VISIBLE }
+        textActivity.text = label
+        findViewById<TextView>(R.id.textActivityTime).text =
+            ActivityLine.text(activity, petIsCat, since, now) { TimeText.format(it) }
+        findViewById<TextView>(R.id.textActivityPace).apply {
+            visibility = if (stepsPerSecond != null) View.VISIBLE else View.GONE
+            text = stepsPerSecond?.let { "%.1f steps/s".format(it) } ?: ""
+            setTextColor(color)
+        }
+        findViewById<View>(R.id.cardActivity).contentDescription =
+            "Activity now: $label. " + findViewById<TextView>(R.id.textActivityTime).text
+    }
+
+    /** Activity card with no scene: "No collar linked" or "Measuring…". */
+    private fun showActivityPlain(title: String, detail: String) {
+        findViewById<View>(R.id.imageActivityScene).visibility = View.GONE
+        findViewById<View>(R.id.imageActivityPet).visibility = View.GONE
+        findViewById<View>(R.id.textActivityPace).visibility = View.GONE
+        textActivity.text = title
+        findViewById<TextView>(R.id.textActivityTime).text = detail
+        findViewById<View>(R.id.cardActivity).contentDescription = "Activity now: $title. $detail"
     }
 
     /**

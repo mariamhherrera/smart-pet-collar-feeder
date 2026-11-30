@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Activity card at night, walking (cat): a garden fence. Drawn for 358 x 120; the Home page crops it to fit (centerCrop). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="358dp"
+    android:height="120dp"
+    android:viewportWidth="358"
+    android:viewportHeight="120">
+  <path android:fillColor="#0F2A3A" android:pathData="M0,0h358v120h-358z"/>
+  <path android:fillColor="#14532D" android:pathData="M0,100c90,-16 200,-20 358,-6v26H0z"/>
+  <path android:fillColor="#334155" android:pathData="M194,76h162a2,2 0,0 1,2,2v0a2,2 0,0 1,-2,2h-162a2,2 0,0 1,-2,-2v-0a2,2 0,0 1,2,-2z"/>
+  <path android:fillColor="#334155" android:pathData="M194,90h162a2,2 0,0 1,2,2v0a2,2 0,0 1,-2,2h-162a2,2 0,0 1,-2,-2v-0a2,2 0,0 1,2,-2z"/>
+  <path android:fillColor="#334155" android:pathData="M198,100V70l4,-6l4,6v30z"/>
+  <path android:fillColor="#334155" android:pathData="M214,100V70l4,-6l4,6v30z"/>
+  <path android:fillColor="#334155" android:pathData="M230,100V70l4,-6l4,6v30z"/>
+  <path android:fillColor="#334155" android:pathData="M246,100V70l4,-6l4,6v30z"/>
+  <path android:fillColor="#334155" android:pathData="M262,100V70l4,-6l4,6v30z"/>
+  <path android:fillColor="#334155" android:pathData="M278,100V70l4,-6l4,6v30z"/>
+  <path android:fillColor="#334155" android:pathData="M294,100V70l4,-6l4,6v30z"/>
+  <path android:fillColor="#334155" android:pathData="M310,100V70l4,-6l4,6v30z"/>
+  <path android:fillColor="#334155" android:pathData="M326,100V70l4,-6l4,6v30z"/>
+  <path android:fillColor="#334155" android:pathData="M342,100V70l4,-6l4,6v30z"/>
+</vector>

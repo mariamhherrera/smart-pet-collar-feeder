@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cat walking with its tail up, for the Activity card on Home (PetPictures). Original drawing made for PetTracker. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="130dp"
+    android:height="91dp"
+    android:viewportWidth="120"
+    android:viewportHeight="84">
+  <path android:strokeColor="#9CA3AF" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M34 46C22 42 18 26 24 18c3-4 8-2 7 2"/>
+  <group android:rotation="8" android:pivotX="43" android:pivotY="54">
+    <path android:fillColor="#6B7280" android:pathData="M43,54h0a3,3 0,0 1,3,3v16a3,3 0,0 1,-3,3h-0a3,3 0,0 1,-3,-3v-16a3,3 0,0 1,3,-3z"/>
+  </group>
+  <group android:rotation="-8" android:pivotX="79" android:pivotY="54">
+    <path android:fillColor="#6B7280" android:pathData="M79,54h0a3,3 0,0 1,3,3v16a3,3 0,0 1,-3,3h-0a3,3 0,0 1,-3,-3v-16a3,3 0,0 1,3,-3z"/>
+  </group>
+  <path android:fillColor="#9CA3AF" android:pathData="M33,48a27,11 0,1 0,54,0a27,11 0,1 0,-54,0z"/>
+  <path android:strokeColor="#6B7280" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M52 38q3 5 0 9M62 37q3 5 0 9M72 38q3 5 0 8"/>
+  <group android:rotation="-10" android:pivotX="51" android:pivotY="54">
+    <path android:fillColor="#9CA3AF" android:pathData="M51,54h0a3,3 0,0 1,3,3v16a3,3 0,0 1,-3,3h-0a3,3 0,0 1,-3,-3v-16a3,3 0,0 1,3,-3z"/>
+  </group>
+  <group android:rotation="10" android:pivotX="71" android:pivotY="54">
+    <path android:fillColor="#9CA3AF" android:pathData="M71,54h0a3,3 0,0 1,3,3v16a3,3 0,0 1,-3,3h-0a3,3 0,0 1,-3,-3v-16a3,3 0,0 1,3,-3z"/>
+  </group>
+  <path android:fillColor="#9CA3AF" android:pathData="M80 31L80 16L89 25z"/>
+  <path android:fillColor="#9CA3AF" android:pathData="M102 31L102 16L93 25z"/>
+  <path android:fillColor="#F9A8D4" android:pathData="M82 27L82 20L86 24.5z"/>
+  <path android:fillColor="#F9A8D4" android:pathData="M100 27L100 20L96 24.5z"/>
+  <path android:fillColor="#9CA3AF" android:pathData="M79,35a12,12 0,1 0,24,0a12,12 0,1 0,-24,0z"/>
+  <path android:fillColor="#F3F4F6" android:pathData="M85,41a6,4 0,1 0,12,0a6,4 0,1 0,-12,0z"/>
+  <path android:fillColor="#2D2A2E" android:pathData="M84.5,33a2,2 0,1 0,4,0a2,2 0,1 0,-4,0z"/>
+  <path android:fillColor="#2D2A2E" android:pathData="M93.5,33a2,2 0,1 0,4,0a2,2 0,1 0,-4,0z"/>
+  <path android:fillColor="#F472B6" android:pathData="M89.5 38.5h3l-1.5 1.8z"/>
+  <path android:strokeColor="#6B7280" android:strokeWidth="1" android:strokeLineCap="round" android:pathData="M85 41h-8M85 43l-7 2M97 41h8M97 43l7 2"/>
+</vector>

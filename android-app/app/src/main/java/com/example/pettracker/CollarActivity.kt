@@ -50,6 +50,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
     private var collarListener: ValueEventListener? = null
     private var dayListener: ValueEventListener? = null   // COL-10.3: today's sleep, live
     private var petName = "Your pet"
+    private var petIsCat = false   // dog or cat pictures, from the Species in the pet profile (PetPictures)
     private var napPulse: ObjectAnimator? = null
     private var findPulse: ObjectAnimator? = null         // Find my pet button gently "beats" while beeping          // the moon gently "breathes" while napping
     private var collarId: String? = null      // the collar linked to the pet (COM-4)
@@ -124,6 +125,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
         super.onResume()
         val user = auth.currentUser ?: return
         resumed = true
+        petIsCat = PetPictures.isCat(DatabaseHelper(this).getPetProfile(user.uid)?.species)
 
         // The phone's copy of the link right away, then check Firebase in case it changed
         val link = CollarLink(this, user.uid)
@@ -196,6 +198,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
         findViewById<View>(R.id.rowCollarActivity).visibility = if (on) View.GONE else View.VISIBLE
         textMotion.visibility = if (on) View.GONE else View.VISIBLE
         if (on) {
+            findViewById<ImageView>(R.id.imageSleepyDog).setImageResource(PetPictures.sleepy(petIsCat))
             findViewById<TextView>(R.id.textWaitingTitle).text = title
             findViewById<TextView>(R.id.textWaitingDetail).text = detail
         }
@@ -472,25 +475,25 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
     }
 
     /**
-     * The symbol beside the activity word: a dog lying down (resting), walking, or running.
+     * The symbol beside the activity word: the pet lying down (resting), walking, or running.
+     * A dog or a cat, from the pet profile (PetPictures).
      * Same colours as the dots in the Today list. It "pops" when the activity changes.
      * Hidden when there is no activity yet (or no collar).
      */
     private fun showActivitySymbol(activity: String?) {
         val symbol = findViewById<ImageView>(R.id.imageCollarActivity)
-        val style = when (activity) {
-            "resting" -> Triple(R.drawable.ic_dog_resting, R.color.resting, R.color.resting_light)
-            "walking" -> Triple(R.drawable.ic_dog_walking, R.color.primary, R.color.primary_light)
-            "running" -> Triple(R.drawable.ic_dog_running, R.color.accent, R.color.accent_light)
-            else -> null
+        val image = PetPictures.symbol(activity, petIsCat)
+        val color = when (activity) {
+            "resting" -> R.color.resting
+            "walking" -> R.color.primary
+            else -> R.color.accent
         }
-        if (style == null) {
+        if (image == null) {
             symbol.visibility = View.GONE
             shownActivity = null
             return
         }
 
-        val (image, color, _) = style   // no circle behind the symbol any more, so the light colour is not used
         symbol.setImageResource(image)
         symbol.imageTintList = ColorStateList.valueOf(getColor(color))
         symbol.visibility = View.VISIBLE

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cat curled up asleep with z's, for the Activity card on Home (PetPictures). Original drawing made for PetTracker. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="130dp"
+    android:height="91dp"
+    android:viewportWidth="120"
+    android:viewportHeight="84">
+  <path android:strokeColor="#9CA3AF" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M90 64c14 4 10 16-8 16H42"/>
+  <path android:fillColor="#9CA3AF" android:pathData="M32,62a32,15 0,1 0,64,0a32,15 0,1 0,-64,0z"/>
+  <path android:strokeColor="#6B7280" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M58 48q3 6 0 11M68 47q3 6 0 11M78 49q3 5 0 10"/>
+  <path android:strokeColor="#9CA3AF" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M90 64c14 4 10 16-8 16H62"/>
+  <path android:fillColor="#9CA3AF" android:pathData="M24 52L23 37L35 46z"/>
+  <path android:fillColor="#9CA3AF" android:pathData="M48 52L49 37L37 46z"/>
+  <path android:fillColor="#F9A8D4" android:pathData="M26 48L25.5 41L31 45.5z"/>
+  <path android:fillColor="#F9A8D4" android:pathData="M46 48L46.5 41L41 45.5z"/>
+  <path android:fillColor="#9CA3AF" android:pathData="M22,58a14,14 0,1 0,28,0a14,14 0,1 0,-28,0z"/>
+  <path android:strokeColor="#6B7280" android:strokeWidth="1.6" android:strokeLineCap="round" android:pathData="M33 46l1 4M36 45v4.5M39 46l-1 4"/>
+  <path android:fillColor="#F3F4F6" android:pathData="M29,64a7,4.5 0,1 0,14,0a7,4.5 0,1 0,-14,0z"/>
+  <path android:strokeColor="#2D2A2E" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M27 57q3 2.5 6 0M39 57q3 2.5 6 0"/>
+  <path android:fillColor="#F472B6" android:pathData="M34.5 61.5h3l-1.5 1.8z"/>
+  <path android:strokeColor="#6B7280" android:strokeWidth="1" android:strokeLineCap="round" android:pathData="M27 64h-8M27 66.5l-7 2.5M45 64h8M45 66.5l7 2.5"/>
+  <path android:strokeColor="#7DD3FC" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M46.5,25.5h7l-7,8.5h7"/>
+  <path android:strokeColor="#7DD3FC" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M56.5,17.5h5l-5,6h5"/>
+</vector>

@@ -16,7 +16,7 @@
       <path android:fillColor="#5C2E0E" android:pathData="M129.8,98a3.2,3.2 0,1 0,6.4,0a3.2,3.2 0,1 0,-6.4,0zM134,94.5a3,3 0,1 0,6,0a3,3 0,1 0,-6,0z"/>
       <path android:fillColor="#C2410C" android:pathData="M112,102h44l-5,13h-34z"/>
       <path android:strokeColor="#EA580C" android:strokeWidth="2.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M112,102h44"/>
-      <group android:translateX="88" android:translateY="108" android:rotation="-18">
+      <group android:translateX="149" android:translateY="72" android:rotation="-30" android:scaleX="0.8" android:scaleY="0.8">
       <path android:fillColor="#D6D3D1" android:pathData="M-7.8,-2.2h15.6a2.2,2.2 0,0 1,2.2,2.2v0.0a2.2,2.2 0,0 1,-2.2,2.2h-15.6a2.2,2.2 0,0 1,-2.2,-2.2v-0.0a2.2,2.2 0,0 1,2.2,-2.2z"/>
       <path android:fillColor="#D6D3D1" android:pathData="M-13,-2.6a3,3 0,1 0,6,0a3,3 0,1 0,-6,0z"/>
       <path android:fillColor="#D6D3D1" android:pathData="M-13,2.6a3,3 0,1 0,6,0a3,3 0,1 0,-6,0z"/>

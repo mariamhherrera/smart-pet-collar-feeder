@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Activity card, running: a warm playground (the ball or yarn is in the pet drawing). Drawn for 358 x 120; the Home page crops it to fit (centerCrop). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="358dp"
+    android:height="120dp"
+    android:viewportWidth="358"
+    android:viewportHeight="120">
+  <path android:fillColor="#FFEDD5" android:pathData="M0,0h358v120h-358z"/>
+  <path android:fillColor="#BBF7D0" android:pathData="M0,104c120,-10 240,-10 358,0v16H0z"/>
+</vector>

@@ -105,4 +105,35 @@ class MealApprovalTest {
         assertEquals(66, MealApproval.feedNowGrams(472, 0.10, 3.9, meals, 4, null))
         assertEquals(55, MealApproval.feedNowGrams(472, -0.10, 3.9, meals, 4, null))
     }
+
+    // ---------- Adding or removing a meal time shares the day again ----------
+
+    @Test
+    fun addingAMealSharesTheSameDay() {
+        // 1 meal of 130 g, add a 2nd (typed 130 g): no estimate, so the same 130 g a day in 2
+        val twoMeals = listOf(Meal(8, 0, 130), Meal(18, 0, 130))
+        assertEquals(listOf(Meal(8, 0, 65), Meal(18, 0, 65)),
+            MealApproval.reshare(twoMeals, 130, null, 0.0, 0.0, null))
+    }
+
+    @Test
+    fun removingAMealSharesTheSameDay() {
+        val oneLeft = listOf(Meal(8, 0, 65))
+        assertEquals(listOf(Meal(8, 0, 130)), MealApproval.reshare(oneLeft, 130, null, 0.0, 0.0, null))
+    }
+
+    @Test
+    fun reshareUsesTheEstimateOrTheVet() {
+        val two = listOf(Meal(8, 0, 130), Meal(18, 0, 130))
+        // Charlie 472 kcal, 3.36 kcal/g: 70 g each (the Per meal tile)
+        assertEquals(70, MealApproval.reshare(two, 130, 472, 0.0, 3.36, null).first().grams)
+        // Vet says 150 g a day: 75 g each
+        assertEquals(75, MealApproval.reshare(two, 130, 472, 0.0, 3.36, 150).first().grams)
+    }
+
+    @Test
+    fun firstMealStaysAsTyped() {
+        val first = listOf(Meal(8, 0, 90))
+        assertEquals(first, MealApproval.reshare(first, 0, null, 0.0, 0.0, null))
+    }
 }

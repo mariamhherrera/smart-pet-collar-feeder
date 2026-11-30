@@ -668,7 +668,7 @@ class HomeActivity : Activity() {
         }
     }
 
-    /** The happy pet in the goal ring wiggles (tap it, or when the goal is reached). */
+    /** The happy pet in the goal ring wiggles and hearts float up (tap it, or when the goal is reached). */
     private fun wigglePet() {
         val pet = findViewById<View>(R.id.imageGoalPet)
         if (pet.visibility != View.VISIBLE) return
@@ -679,6 +679,7 @@ class HomeActivity : Activity() {
         pet.animate().scaleX(1.08f).scaleY(1.08f).setDuration(150)
             .withEndAction { pet.animate().scaleX(1f).scaleY(1f).setDuration(250).start() }
             .start()
+        findViewById<HeartsView>(R.id.heartsGoal).burst()
     }
 
     /**

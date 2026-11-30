@@ -14,8 +14,12 @@ object FeedingHistory {
 
     enum class State { GIVEN, WAITING, NO_REPLY, FAILED }
 
-    data class Meal(val time: Long, val portion: Int, val source: String, val state: State, val grams: Int?,
-                    val reason: String? = null)
+    /**
+     * [targetGrams]: what was asked for (ABF-4). [grams]: what the scale says came out (FD-3).
+     * [oldPortion]: 1 to 3 for meals saved before grams (small/medium/large), else null.
+     */
+    data class Meal(val time: Long, val targetGrams: Int?, val source: String, val state: State, val grams: Int?,
+                    val reason: String? = null, val oldPortion: Int? = null)
 
     /** A meal still pending after 2 minutes probably never reached the feeder. */
     const val NO_REPLY_AFTER_MS = 2 * 60_000L
@@ -37,10 +41,11 @@ object FeedingHistory {
                 now - time > NO_REPLY_AFTER_MS -> State.NO_REPLY
                 else -> State.WAITING
             }
-            val portion = (row["portion"] as? Number)?.toInt() ?: 2
+            val target = (row["targetGrams"] as? Number)?.toInt()
+            val oldPortion = if (target == null) (row["portion"] as? Number)?.toInt() else null
             val grams = (row["grams"] as? Number)?.toInt()
             val reason = if (state == State.FAILED) failReason(row["result"]?.toString()) else null
-            Meal(time, portion, row["source"]?.toString() ?: "", state, grams, reason)
+            Meal(time, target, row["source"]?.toString() ?: "", state, grams, reason, oldPortion)
         }.sortedByDescending { it.time }
 
     /** Meals grouped by day (midnight of that day), newest day first. */
@@ -48,8 +53,22 @@ object FeedingHistory {
     fun byDay(meals: List<Meal>): List<Pair<Long, List<Meal>>> =
         meals.groupBy { MealLimit.startOfDay(it.time) }.toList().sortedByDescending { it.first }
 
+    /**
+     * ABF-4: how much food, for the history list and the Home card:
+     * "64 g" when it was given (what the scale measured), "64 g planned" otherwise,
+     * "Medium portion" for meals saved before grams.
+     */
     @JvmStatic
-    fun portionName(portion: Int): String = when (portion) {
+    fun amountText(meal: Meal): String = when {
+        meal.state == State.GIVEN && meal.grams != null && meal.grams > 0 -> "${meal.grams} g"
+        meal.targetGrams != null -> "${meal.targetGrams} g planned"
+        meal.oldPortion != null -> oldPortionName(meal.oldPortion) + " portion"
+        else -> "Meal"
+    }
+
+    /** Meals saved before grams: 1, 2, 3 -> Small, Medium, Large */
+    @JvmStatic
+    fun oldPortionName(portion: Int): String = when (portion) {
         1 -> "Small"
         3 -> "Large"
         else -> "Medium"

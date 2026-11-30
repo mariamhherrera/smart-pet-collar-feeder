@@ -216,6 +216,53 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
         userRoot.child("collar").child("readings").limitToLast(count).removeEventListener(listener)
     }
 
+    /** The meal limit saved in Firebase (settings/mealLimit), null if none or unreadable. */
+    fun loadMealLimit(onDone: (Int?) -> Unit) {
+        userRoot.child("settings").child("mealLimit")
+            .addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) { onDone(MealLimit.limitFromCloud(snapshot.value)) }
+                override fun onCancelled(error: DatabaseError) { onDone(null) }
+            })
+    }
+
+    /**
+     * UI-8.3: the limit now (settings/mealLimit) and a lower one waiting for tomorrow
+     * (feeder/nextLimit = {limit, from}), which the feeder also reads.
+     * onDone(current, next, nextFrom): null for anything not saved.
+     */
+    fun loadMealLimits(onDone: (Int?, Int?, Long?) -> Unit) {
+        userRoot.child("settings").child("mealLimit")
+            .addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(current: DataSnapshot) {
+                    userRoot.child("feeder").child("nextLimit")
+                        .addListenerForSingleValueEvent(object : ValueEventListener {
+                            override fun onDataChange(next: DataSnapshot) {
+                                onDone(MealLimit.limitFromCloud(current.value),
+                                    MealLimit.limitFromCloud(next.child("limit").value),
+                                    (next.child("from").value as? Number)?.toLong())
+                            }
+                            override fun onCancelled(error: DatabaseError) {
+                                onDone(MealLimit.limitFromCloud(current.value), null, null)
+                            }
+                        })
+                }
+                override fun onCancelled(error: DatabaseError) { onDone(null, null, null) }
+            })
+    }
+
+    /** Saves the limit now, and the lower one for tomorrow (or removes it when [next] is null). */
+    fun saveMealLimits(current: Int, next: Int?, nextFrom: Long?) {
+        userRoot.updateChildren(mapOf<String, Any?>(
+            "settings/mealLimit" to current,
+            "feeder/nextLimit" to if (next != null && nextFrom != null) mapOf("limit" to next, "from" to nextFrom) else null
+        ))
+    }
+
+    /** Only the meal limit (the other settings are left as they are). */
+    fun saveMealLimit(limit: Int) {
+        userRoot.child("settings").child("mealLimit").setValue(limit)
+    }
+
     /** UI-8.2: copy of the settings, so the feeder can read the meal limit. */
     fun saveSettings(settings: Map<String, Any>, onComplete: (String?) -> Unit) {
         userRoot.child("settings").setValue(settings)
@@ -279,7 +326,8 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
         return listener
     }
 
-    fun createFeedNow(portion: Int, onComplete: (String?, String?) -> Unit) {
+    /** ABF-4: Feed Now with [grams] (10 to 500). */
+    fun createFeedNow(grams: Int, onComplete: (String?, String?) -> Unit) {
         val commands = userRoot.child("feeder").child("commands")
         val commandRef = commands.push()
         val feedingRef = userRoot.child("feeder").child("feedings").push()
@@ -294,14 +342,14 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
             "type" to "FEED_NOW",
             "command" to "FEED",
             "source" to "manual",
-            "portion" to portion,
+            "targetGrams" to grams,
             "status" to "pending",
             "createdAt" to now,
             "feedingId" to feedingId
         )
         val feeding = mapOf(
             "time" to now,
-            "portion" to portion,
+            "targetGrams" to grams,
             "status" to "pending",
             "source" to "feed_now",
             "commandId" to commandId
@@ -319,7 +367,7 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
      * FD-1.3: saves the daily meals (up to 6) in feeder/schedule, and tells the feeder right away
      * with a SET_SCHEDULE command. The feeder also reads feeder/schedule every minute, in case
      * it missed the command. An empty list turns the schedule off.
-     * The first meal is also written as hour/minute/portion, for feeders with the older one-meal code.
+     * The first meal is also written as hour/minute/targetGrams, for feeders with the one-meal code.
      * The feeder adds each meal to feeder/feedings when it gives it.
      */
     fun saveSchedule(meals: List<MealPlan.Meal>, onComplete: (String?, String?) -> Unit) {
@@ -335,7 +383,7 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
             "meals" to list.ifEmpty { null },
             "hour" to first?.hour,
             "minute" to first?.minute,
-            "portion" to first?.portion,
+            "targetGrams" to first?.grams,
             "updatedAt" to now,
             "nextFeedingId" to null       // older versions made a planned meal here, no longer used
         )

@@ -1,13 +1,14 @@
 package com.example.pettracker.feeder
 
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * FD-1.3: several meal times a day (up to 6), for the Feeder page and the Home card.
  * Kept apart from Android so it can be unit tested.
  *
  * A list of meals is saved as text, the same way on the phone and over Bluetooth:
- *     "08:00,1;13:00,2;19:30,3"   (time, then portion: 1 small, 2 medium, 3 large)
+ *     "08:00,120;13:00,60;19:30,90"   (time, then grams for that meal, 10 to 500) (ABF-4)
  * The feeder reads the same text (firmware/feeder/feeder_bluetooth/meals.h).
  */
 object MealPlan {
@@ -15,15 +16,19 @@ object MealPlan {
     /** The feeder can hold 6 meals, the same as the highest meal limit in Settings. */
     const val MAX_MEALS = 6
 
-    data class Meal(val hour: Int, val minute: Int, val portion: Int) {
+    /** ABF-4: the feeder pours each meal by weight, between these (same as meals.h). */
+    const val MIN_MEAL_G = 10
+    const val MAX_MEAL_G = 500
+
+    data class Meal(val hour: Int, val minute: Int, val grams: Int) {
         /** Minutes since midnight, to sort and compare meals. */
         val minuteOfDay: Int get() = hour * 60 + minute
 
         /** "08:00" */
         val timeText: String get() = String.format(Locale.US, "%02d:%02d", hour, minute)
 
-        /** "08:00 S" for the meal chips. */
-        val chipText: String get() = timeText + " " + portionLetter(portion)
+        /** "08:00 120 g" for the meal chips. */
+        val chipText: String get() = timeText + " " + gramsText(grams)
     }
 
     /** What Add meal did: the new list, or why the meal was not added. */
@@ -74,42 +79,59 @@ object MealPlan {
     @JvmStatic
     fun countText(count: Int, mealLimit: Int): String = "$count of ${minOf(mealLimit, MAX_MEALS)} meals a day"
 
-    /** Writes the meals as "08:00,1;13:00,2" ("" = no meals). */
+    /** Writes the meals as "08:00,120;13:00,60" ("" = no meals). */
     @JvmStatic
     fun toText(meals: List<Meal>): String =
-        sorted(meals).joinToString(";") { it.timeText + "," + it.portion }
+        sorted(meals).joinToString(";") { it.timeText + "," + it.grams }
 
-    /** Reads "08:00,1;13:00,2". Wrong parts are skipped, so a bad save never breaks the page. */
+    /**
+     * Reads "08:00,120;13:00,60". Wrong parts are skipped, so a bad save never breaks the page.
+     * ABF-4: meals saved before grams ("08:00,1") are skipped too.
+     */
     @JvmStatic
     fun fromText(text: String?): List<Meal> {
         if (text.isNullOrBlank()) return emptyList()
         val meals = text.split(";").mapNotNull { part ->
-            val match = Regex("""\s*(\d{1,2}):(\d{2}),([123])\s*""").matchEntire(part) ?: return@mapNotNull null
-            val (h, m, p) = match.destructured
-            val meal = Meal(h.toInt(), m.toInt(), p.toInt())
-            if (meal.hour > 23 || meal.minute > 59) null else meal
+            val match = Regex("""\s*(\d{1,2}):(\d{2}),(\d{1,4})\s*""").matchEntire(part) ?: return@mapNotNull null
+            val (h, m, g) = match.destructured
+            val meal = Meal(h.toInt(), m.toInt(), g.toInt())
+            if (meal.hour > 23 || meal.minute > 59 || !gramsAreValid(meal.grams)) null else meal
         }
         return sorted(meals.distinctBy { it.minuteOfDay }).take(MAX_MEALS)
     }
 
-    /** The list as Firebase saves it in feeder/schedule/meals. */
+    /** The list as Firebase saves it in feeder/schedule/meals (the feeder reads targetGrams). */
     @JvmStatic
     fun toFirebase(meals: List<Meal>): List<Map<String, Int>> =
-        sorted(meals).map { mapOf("hour" to it.hour, "minute" to it.minute, "portion" to it.portion) }
+        sorted(meals).map { mapOf("hour" to it.hour, "minute" to it.minute, "targetGrams" to it.grams) }
 
-    /** 1, 2, 3 -> S, M, L */
-    @JvmStatic
-    fun portionLetter(portion: Int): String = when (portion) {
-        1 -> "S"
-        3 -> "L"
-        else -> "M"
-    }
+    // ---------- ABF-4: grams ----------
 
-    /** 1, 2, 3 -> Small, Medium, Large */
     @JvmStatic
-    fun portionName(portion: Int): String = when (portion) {
-        1 -> "Small"
-        3 -> "Large"
-        else -> "Medium"
+    fun gramsAreValid(grams: Int): Boolean = grams in MIN_MEAL_G..MAX_MEAL_G
+
+    /** "120 g" */
+    @JvmStatic
+    fun gramsText(grams: Int): String = "$grams g"
+
+    /** What the owner typed, as grams, or null if it is not a number from 10 to 500. */
+    @JvmStatic
+    fun gramsFromInput(text: String?): Int? =
+        text?.trim()?.toIntOrNull()?.takeIf { gramsAreValid(it) }
+
+    /** Food per day: all the meals added up. */
+    @JvmStatic
+    fun gramsPerDay(meals: List<Meal>): Int = meals.sumOf { it.grams }
+
+    /**
+     * ABF-2: the same meal times with [gramsPerDay] shared equally between them.
+     * Null if there are no meals, or a meal would be under 10 g or over 500 g.
+     */
+    @JvmStatic
+    fun shareDaily(meals: List<Meal>, gramsPerDay: Int): List<Meal>? {
+        if (meals.isEmpty()) return null
+        val each = (gramsPerDay.toDouble() / meals.size).roundToInt()
+        if (!gramsAreValid(each)) return null
+        return sorted(meals).map { it.copy(grams = each) }
     }
 }

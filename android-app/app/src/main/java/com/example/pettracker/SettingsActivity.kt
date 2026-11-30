@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
+import android.widget.EditText
 import android.widget.RadioGroup
 import android.widget.Switch
 import android.widget.TextView
@@ -13,7 +14,7 @@ import com.google.firebase.auth.FirebaseAuth
 
 /**
  * UI-8 Settings page.
- *  - UI-8.1 layout: meals per day, low food alert, less active alert, safe zone (COL-6), account.
+ *  - UI-8.1 layout: meals per day, food calories (ABF-4.1), low food alert, less active alert, safe zone (COL-6), account.
  *  - UI-8.2 save: on the phone (SettingsStorage) and a copy in Firebase (settings).
  *  - UI-8.3 the meal limit is checked by Feed Now on Home and on the Feeder page.
  * Log out moved here from Home.
@@ -59,8 +60,15 @@ class SettingsActivity : Activity() {
 
         // Meals per day: - and + buttons, 1 to 6
         textMealLimit = findViewById(R.id.textMealLimit)
-        mealLimit = settings.mealLimit
+        mealLimit = chosenMealLimit()
         showMealLimit()
+        showNextMealLimit()
+        // UI-8.3: show the limit the feeder really uses (Firebase), in case this phone's copy is old
+        MealLimitSync.pull(this) {
+            mealLimit = chosenMealLimit()
+            showMealLimit()
+            showNextMealLimit()
+        }
         findViewById<Button>(R.id.buttonMealLimitMinus).setOnClickListener {
             if (mealLimit > 1) mealLimit--
             showMealLimit()
@@ -69,6 +77,8 @@ class SettingsActivity : Activity() {
             if (mealLimit < SettingsStorage.MAX_MEAL_LIMIT) mealLimit++
             showMealLimit()
         }
+
+        // ABF-4.1: kcal per gram from the food label
 
         // Show the saved alert settings
         val lowFoodGroup = findViewById<RadioGroup>(R.id.lowFoodGroup)
@@ -114,6 +124,18 @@ class SettingsActivity : Activity() {
         textMealLimit.text = mealLimit.toString()
     }
 
+    /** The limit the owner picked: the one waiting for tomorrow if there is one, otherwise today's. */
+    private fun chosenMealLimit(): Int =
+        if (settings.nextMealLimit > 0) settings.nextMealLimit else settings.mealLimit
+
+    /** UI-8.3: "Today stays at 6 meals (already given). 3 from tomorrow." under the Save button. */
+    private fun showNextMealLimit() {
+        if (settings.nextMealLimit > 0) {
+            findViewById<TextView>(R.id.textSettingsSaved).text =
+                "Today stays at ${settings.mealLimit} meals (already given). ${settings.nextMealLimit} per day from tomorrow."
+        }
+    }
+
     /** "Not set yet" or the saved home coordinates. */
     private fun showHome() {
         val lat = settings.homeLatitude
@@ -151,7 +173,8 @@ class SettingsActivity : Activity() {
     /** UI-8.2: save on the phone first (works offline), then a copy in Firebase. */
     private fun save(lowFoodGroup: RadioGroup, switchLessActive: Switch,
                      radiusGroup: RadioGroup, switchSafeZone: Switch) {
-        settings.mealLimit = mealLimit
+        val saved = findViewById<TextView>(R.id.textSettingsSaved)
+        // ABF-4.1: the food's calories are set on the Feeder page now (Food calories).
         settings.lowFoodPercent = when (lowFoodGroup.checkedRadioButtonId) {
             R.id.lowFood10 -> 10
             R.id.lowFood30 -> 30
@@ -165,12 +188,18 @@ class SettingsActivity : Activity() {
         }
         settings.safeZoneAlerts = switchSafeZone.isChecked
 
-        val saved = findViewById<TextView>(R.id.textSettingsSaved)
-        saved.text = "Saved on this phone"
-        val uid = auth.currentUser?.uid ?: return
-        PetCloudRepository(uid).saveSettings(settings.toMap()) { error ->
-            runOnUiThread {
-                saved.text = if (error == null) "Settings saved" else "Saved on this phone only ($error)"
+        saved.text = "Saving…"
+        // UI-8.3: raising the meal limit works now; lowering it under today's meals starts tomorrow
+        MealLimitSync.change(this, mealLimit) { plan ->
+            val limitNote = if (plan.tomorrow != null)
+                " Your pet already had more than ${plan.tomorrow} meals today, so the limit of ${plan.tomorrow} starts tomorrow."
+            else ""
+            saved.text = "Saved on this phone.$limitNote"
+            val uid = auth.currentUser?.uid ?: return@change
+            PetCloudRepository(uid).saveSettings(settings.toMap()) { error ->
+                runOnUiThread {
+                    saved.text = (if (error == null) "Settings saved." else "Saved on this phone only ($error).") + limitNote
+                }
             }
         }
     }

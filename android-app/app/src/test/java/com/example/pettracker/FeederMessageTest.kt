@@ -15,7 +15,11 @@ class FeederMessageTest {
         assertEquals(FeederReply.Fed(6), FeederMessage.parse("OK FED 6"))
         assertEquals(FeederReply.Cooldown, FeederMessage.parse("ERR COOLDOWN"))
         assertEquals(FeederReply.DailyLimit, FeederMessage.parse("ERR DAILY LIMIT"))
-        assertEquals(FeederReply.ScheduleSaved(7, 30, 2), FeederMessage.parse("OK SCHEDULE 07:30 2"))
+        assertEquals(FeederReply.ScheduleSaved(7, 30, 120), FeederMessage.parse("OK SCHEDULE 07:30 120G"))
+        // ABF-4: a meal the feeder could not (fully) give
+        assertEquals(FeederReply.MealNotGiven("ERR NO FOOD"), FeederMessage.parse("ERR NO FOOD"))
+        assertEquals(FeederReply.MealNotGiven("ERR NO SCALE"), FeederMessage.parse("ERR NO SCALE"))
+        assertEquals(FeederReply.MealNotGiven("ERR SHORT 60/120"), FeederMessage.parse("ERR SHORT 60/120"))
         assertEquals(FeederReply.MealsSaved(3), FeederMessage.parse("OK MEALS 3"))
         assertEquals(FeederReply.TimeSet, FeederMessage.parse("OK TIME"))
         assertEquals(FeederReply.ScheduledFed(2), FeederMessage.parse("SCHEDULED OK FED 2"))
@@ -54,12 +58,12 @@ class FeederMessageTest {
 
     @Test
     fun buildsCommandsInTheFormatTheFirmwareReads() {
-        assertEquals("FEED,3", FeederMessage.feedCommand(3))
-        assertEquals("SCHEDULE,07:30,2", FeederMessage.scheduleCommand(7, 30, 2))
-        assertEquals("SCHEDULE,21:05,1", FeederMessage.scheduleCommand(21, 5, 1))
+        assertEquals("FEED,120", FeederMessage.feedCommand(120))
+        assertEquals("SCHEDULE,07:30,120", FeederMessage.scheduleCommand(7, 30, 120))
+        assertEquals("SCHEDULE,21:05,60", FeederMessage.scheduleCommand(21, 5, 60))
         // FD-1.3: all the meals in one command
-        assertEquals("MEALS,08:00,1;19:30,2", FeederMessage.mealsCommand(
-            listOf(com.example.pettracker.feeder.MealPlan.Meal(19, 30, 2), com.example.pettracker.feeder.MealPlan.Meal(8, 0, 1))))
+        assertEquals("MEALS,08:00,60;19:30,90", FeederMessage.mealsCommand(
+            listOf(com.example.pettracker.feeder.MealPlan.Meal(19, 30, 90), com.example.pettracker.feeder.MealPlan.Meal(8, 0, 60))))
         assertEquals("MEALS,NONE", FeederMessage.mealsCommand(emptyList()))
         assertEquals("TIME,09:04:03", FeederMessage.timeCommand(9, 4, 3))
         assertEquals(true, FeederMessage.timeCommandNow().matches(Regex("TIME,\\d\\d:\\d\\d:\\d\\d")))

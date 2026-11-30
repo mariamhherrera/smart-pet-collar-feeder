@@ -108,6 +108,9 @@ class MainActivity : Activity() {
     }
 
     private fun openHome() {
+        // UI-8.3: refresh this phone's meal limit from Firebase (the one the feeder uses),
+        // so Home's "meals today" uses it too. Home redraws the count with its next feeding update.
+        MealLimitSync.pull(applicationContext) { }
 
         val intent = Intent(
             this,

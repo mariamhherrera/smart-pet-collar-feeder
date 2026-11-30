@@ -99,7 +99,7 @@ class FeedingHistoryActivity : Activity() {
         return label
     }
 
-    /** One meal: time and portion on the left, the status on the right. */
+    /** One meal: time and grams on the left, the status on the right. */
     private fun mealRow(meal: FeedingHistory.Meal): View {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
@@ -115,8 +115,7 @@ class FeedingHistoryActivity : Activity() {
         time.setTypeface(time.typeface, Typeface.BOLD)
         time.setTextColor(getColor(R.color.text_primary))
         val detail = TextView(this, null, 0, R.style.Pt_Body)
-        val gramsPart = if (meal.grams != null && meal.grams > 0) " · ${meal.grams} g" else ""
-        detail.text = "${FeedingHistory.portionName(meal.portion)} portion$gramsPart · ${FeedingHistory.sourceName(meal.source)}"
+        detail.text = "${FeedingHistory.amountText(meal)} · ${FeedingHistory.sourceName(meal.source)}"
         left.addView(time)
         left.addView(detail)
         if (meal.reason != null) {                       // FD-7.1: why it failed

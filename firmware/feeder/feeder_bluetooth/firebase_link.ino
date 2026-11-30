@@ -14,7 +14,7 @@
 
   What it does once signed in to Firebase (as the pet owner, like the app):
     every 3 s   reads owners/<you>/feeder/commands. For each new command:
-                  FEED_NOW      -> gives the portion, then marks the command "done" or "failed"
+                  FEED_NOW      -> gives targetGrams (ABF-4), then marks the command "done" or "failed"
                                    and its meal in feeder/feedings "fed" or "failed"
                   SET_SCHEDULE  -> saves the new list of daily meals (up to 6)
     every 60 s  reads the meal limit (settings/mealLimit) and the meals (feeder/schedule)
@@ -22,10 +22,10 @@
     scheduled meal: adds it to feeder/feedings as "fed" or "failed"
 
   feeder/schedule looks like this (written by the Feeder page of the app):
-    { "enabled": true, "meals": [ {"hour": 8, "minute": 0, "portion": 1},
-                                  {"hour": 19, "minute": 30, "portion": 2} ] }
-  An older app writes one meal as { "enabled": true, "hour": 8, "minute": 0, "portion": 1 }:
-  that still works.
+    { "enabled": true, "meals": [ {"hour": 8, "minute": 0, "targetGrams": 120},
+                                  {"hour": 19, "minute": 30, "targetGrams": 90} ] }
+  One meal can also be written as { "enabled": true, "hour": 8, "minute": 0, "targetGrams": 120 }.
+  ABF-4: meals are in grams. A meal with an old "portion" (1, 2 or 3) and no targetGrams is refused.
 
   A command is only done once: the newest command already handled is kept in flash, so a
   restart never gives the same meal twice. Commands older than 10 minutes are not fed
@@ -246,7 +246,7 @@ int mealsFromJson(JsonObject schedule, Meal out[]) {
   if (list.isNull()) {
     // Older app: one meal, or nothing at all
     if (schedule["hour"].isNull()) return 0;
-    out[0] = {schedule["hour"] | -1, schedule["minute"] | -1, schedule["portion"] | 2};
+    out[0] = {schedule["hour"] | -1, schedule["minute"] | -1, schedule["targetGrams"] | 0};
     return mealIsValid(out[0]) ? 1 : -1;
   }
   // Firebase sends a list as an array, or as an object {"0": {...}, "1": {...}}: read both
@@ -255,7 +255,7 @@ int mealsFromJson(JsonObject schedule, Meal out[]) {
   auto addMeal = [&](JsonVariant meal) {
     int used = strlen(text);
     snprintf(text + used, sizeof(text) - used, "%s%d:%d,%d", count == 0 ? "" : ";",
-             meal["hour"] | -1, meal["minute"] | -1, meal["portion"] | 2);
+             meal["hour"] | -1, meal["minute"] | -1, meal["targetGrams"] | 0);
     count++;
   };
   if (list.is<JsonArray>()) {
@@ -284,9 +284,14 @@ void runCommand(const String &key, JsonObject command) {
   }
 
   if (type == "FEED_NOW") {
-    int portion = command["portion"] | 2;
-    if (portion < 1 || portion > 3) portion = 2;
-    String result = tryToFeed(portion, true);     // same rules as Bluetooth
+    int grams = command["targetGrams"] | 0;       // ABF-4
+    if (!gramsAreValid(grams)) {
+      markCommand(key, "failed", "ERR BAD FEED");
+      if (feedingId.length() > 0)
+        sendOrKeep("PATCH", ownerPath("feeder/feedings/" + feedingId), mealResultJson("ERR BAD FEED"));
+      return;
+    }
+    String result = tryToFeed(grams, true);       // same rules as Bluetooth
     reply("FIREBASE " + result);
     markCommand(key, result.startsWith("OK") ? "done" : "failed", result);
     if (feedingId.length() > 0)
@@ -346,6 +351,18 @@ void checkSettings() {
   String response;
   if (firebaseRequest("GET", ownerPath("settings/mealLimit"), "", "", response) == 200) {
     int limit = response.toInt();
+    // UI-8.3: a lower limit chosen after today's meals passed it starts at midnight (feeder/nextLimit)
+    int nextLimit = 0;
+    long long nextFrom = 0;
+    String nextResponse;
+    if (firebaseRequest("GET", ownerPath("feeder/nextLimit"), "", "", nextResponse) == 200) {
+      JsonDocument next;
+      if (!deserializeJson(next, nextResponse) && next.is<JsonObject>()) {
+        nextLimit = next["limit"] | 0;
+        nextFrom = next["from"] | 0LL;
+      }
+    }
+    limit = limitToUse(limit, nextLimit, nextFrom, epochMsNow());
     if (limit >= 1 && limit <= MAX_FEEDS_PER_DAY) saveLimit(limit);
   }
   if (firebaseRequest("GET", ownerPath("feeder/schedule"), "", "", response) == 200) {
@@ -497,17 +514,19 @@ void firebaseLoop() {
 }
 
 // The scheduled meal was given (or not): save it in feeder/feedings
-void reportScheduledMeal(String result, int portion) {
+void reportScheduledMeal(String result, int targetGrams) {
 #if USE_WIFI
   if (fbUid.length() == 0) return;                  // not paired: no owner to save it for
   JsonDocument meal;
   long long now = epochMsNow();
   if (now > 0) meal["time"] = now;
   else meal["time"][".sv"] = "timestamp";
-  meal["portion"] = portion;
+  meal["targetGrams"] = targetGrams;             // ABF-4
   meal["source"] = "scheduled";
   meal["status"] = result.startsWith("OK") ? "fed" : "failed";
   meal["result"] = result;
+  meal["grams"] = (int)(lastDispensedGrams + 0.5);
+  meal["updatedAt"][".sv"] = "timestamp";        // SIM-2: a late upload still gets its alert
   String json;
   serializeJson(meal, json);
   sendOrKeep("POST", ownerPath("feeder/feedings"), json);

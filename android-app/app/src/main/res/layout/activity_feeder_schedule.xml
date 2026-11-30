@@ -27,19 +27,20 @@
             android:paddingTop="20dp"
             android:paddingBottom="32dp">
 
-            <!-- ===== Feeder connection ===== -->
+            <!-- ===== Feeder connection (compact: Pair feeder on the same row) ===== -->
             <LinearLayout
                 style="@style/Pt.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:gravity="center_vertical"
+                android:padding="12dp">
 
                 <ImageView
                     style="@style/Pt.Icon"
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
-                    android:padding="14dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:padding="9dp"
                     android:background="@drawable/bg_icon_orange"
                     android:src="@drawable/ic_restaurant"
                     android:contentDescription="Feeder"
@@ -50,62 +51,67 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
-                    android:layout_marginStart="14dp">
+                    android:layout_marginStart="12dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Smart feeder"
                         style="@style/Pt.Title"
-                        android:textSize="20sp" />
+                        android:textSize="16sp" />
 
                     <TextView
                         android:id="@+id/textFeederStatus"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Using Firebase (Bluetooth backup off)"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
                         android:textColor="@color/text_secondary"
-                        android:fontFamily="@font/plus_jakarta_sans_semibold"
-                        android:layout_marginTop="2dp" />
+                        android:fontFamily="@font/plus_jakarta_sans_semibold" />
                     <!-- COM-7: pairing -->
                     <TextView
                         android:id="@+id/textFeederPairing"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Not paired"
-                        android:textSize="13sp"
-                        android:textColor="@color/text_secondary"
-                        android:layout_marginTop="2dp" />
+                        android:textSize="12sp"
+                        android:textColor="@color/text_secondary" />
                     <TextView
                         android:id="@+id/textBowlWeight"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text=""
-                        android:textSize="13sp"
+                        android:textSize="12sp"
                         android:textColor="@color/text_secondary"
-                        android:layout_marginTop="2dp"
                         android:visibility="gone" />
-
-                    <Button
-                        android:id="@+id/buttonPairFeeder"
-                        style="@style/Pt.RowButton"
-                        android:layout_height="48dp"
-                        android:gravity="center"
-                        android:text="Pair feeder"
-                        android:textSize="13sp"
-                        android:textColor="@color/primary"
-                        android:background="@drawable/bg_tile"
-                        android:layout_marginTop="8dp" />
                 </LinearLayout>
+
+                <Button
+                    android:id="@+id/buttonPairFeeder"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:gravity="center"
+                    android:text="Pair feeder"
+                    android:textSize="13sp"
+                    android:textAllCaps="false"
+                    android:textColor="@color/primary"
+                    android:fontFamily="@font/plus_jakarta_sans_bold"
+                    android:background="@drawable/bg_tile"
+                    android:stateListAnimator="@null"
+                    android:layout_marginStart="8dp" />
             </LinearLayout>
 
-            <!-- ===== Food level (FD-4 fills in the number) ===== -->
+            <!-- ===== Food level (FD-4 fills in the number), compact ===== -->
             <LinearLayout
                 style="@style/Pt.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp">
+                android:padding="12dp"
+                android:layout_marginTop="12dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -115,6 +121,9 @@
 
                     <ImageView
                         style="@style/Pt.Icon"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:padding="7dp"
                         android:background="@drawable/bg_icon_orange"
                         android:src="@drawable/ic_inventory_2"
                         android:contentDescription="Food level"
@@ -134,68 +143,85 @@
                         android:layout_height="wrap_content"
                         android:text="--%"
                         style="@style/Pt.Metric"
-                        android:textSize="26sp" />
+                        android:textSize="20sp" />
                 </LinearLayout>
 
                 <ProgressBar
                     android:id="@+id/progressFoodLevel"
                     style="@android:style/Widget.ProgressBar.Horizontal"
                     android:layout_width="match_parent"
-                    android:layout_height="10dp"
+                    android:layout_height="6dp"
                     android:max="100"
                     android:progress="0"
                     android:progressDrawable="@drawable/bg_level_bar"
-                    android:layout_marginTop="14dp" />
-
-                <TextView
-                    android:id="@+id/textFoodLevelNote"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Waiting for the feeder"
-                    style="@style/Pt.Body"
-                    android:textSize="12sp"
                     android:layout_marginTop="8dp" />
 
-                <!-- FD-4.3: asks the feeder for the food level (LEVEL) over Bluetooth -->
-                <Button
-                    android:id="@+id/buttonCheckFood"
-                    style="@style/Pt.RowButton"
-                    android:layout_height="40dp"
-                    android:gravity="center"
-                    android:text="Check food level"
-                    android:textSize="13sp"
-                    android:textColor="@color/primary"
-                    android:background="@drawable/bg_tile"
-                    android:layout_marginTop="12dp" />
-            </LinearLayout>
-
-            <!-- ===== Daily calories (ABF-1.3), from the pet profile (ABF-1.1) ===== -->
-            <LinearLayout
-                style="@style/Pt.Card"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp">
-
+                <!-- The note and Check food level on one line -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <ImageView
-                        style="@style/Pt.Icon"
-                        android:background="@drawable/bg_icon_teal"
-                        android:src="@drawable/ic_restaurant"
-                        android:contentDescription="Daily calories"
-                        android:tint="@color/primary" />
+                    android:gravity="center_vertical"
+                    android:layout_marginTop="6dp">
 
                     <TextView
+                        android:id="@+id/textFoodLevelNote"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Daily calories"
+                        android:text="Waiting for the feeder"
+                        style="@style/Pt.Body"
+                        android:textSize="12sp" />
+
+                    <!-- FD-4.3: asks the feeder for the food level (LEVEL) over Bluetooth -->
+                    <Button
+                        android:id="@+id/buttonCheckFood"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:gravity="center"
+                        android:text="Check"
+                        android:textSize="12sp"
+                        android:textAllCaps="false"
+                        android:textColor="@color/primary"
+                        android:fontFamily="@font/plus_jakarta_sans_bold"
+                        android:background="@drawable/bg_tile"
+                        android:stateListAnimator="@null"
+                        android:contentDescription="Check food level"
+                        android:layout_marginStart="8dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ===== Daily food (ABF-1.3 + ABF-4.2): calories and grams per meal, side by side ===== -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="12dp"
+                android:baselineAligned="false">
+
+                <!-- Calories a day (teal) -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_tile_teal"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:layout_marginEnd="6dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Calories a day"
                         style="@style/Pt.Label"
-                        android:layout_marginStart="10dp" />
+                        android:textColor="@color/primary_dark" />
 
                     <TextView
                         android:id="@+id/textDailyCalories"
@@ -203,7 +229,205 @@
                         android:layout_height="wrap_content"
                         android:text="-- kcal"
                         style="@style/Pt.Metric"
-                        android:textSize="26sp" />
+                        android:textSize="22sp"
+                        android:layout_marginTop="2dp" />
+                </LinearLayout>
+
+                <!-- Grams per meal (orange). Tap: Settings, when the food label is missing. -->
+                <LinearLayout
+                    android:id="@+id/tileGramsPerMeal"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_tile_orange"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="6dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:layout_marginStart="6dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:id="@+id/textGramsLabel"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Per meal"
+                            style="@style/Pt.Label"
+                            android:textColor="@color/accent_dark" />
+
+                        <!-- The estimate pop-up (check with your vet) -->
+                        <TextView
+                            android:id="@+id/buttonDailyFoodInfo"
+                            android:layout_width="28dp"
+                            android:layout_height="20dp"
+                            android:gravity="center"
+                            android:text="ⓘ"
+                            android:textSize="15sp"
+                            android:textColor="@color/accent_dark"
+                            android:contentDescription="About this estimate"
+                            android:background="?android:attr/selectableItemBackgroundBorderless" />
+                    </LinearLayout>
+
+                    <!-- The grams, with a pencil next to them: tap the tile to change the amount -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="2dp">
+
+                        <TextView
+                            android:id="@+id/textGramsPerMeal"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="-- g"
+                            style="@style/Pt.Metric"
+                            android:textSize="22sp" />
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:src="@drawable/ic_edit_small"
+                            android:tint="@color/accent_dark"
+                            android:contentDescription="Edit the amount per meal"
+                            android:layout_marginStart="8dp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ===== ABF-4.1: the food's calories from the bag, one slim row. Tap: edit. ===== -->
+            <LinearLayout
+                android:id="@+id/rowFoodLabel"
+                style="@style/Pt.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginTop="8dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="Food calories, tap to edit">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Food calories"
+                    style="@style/Pt.Label" />
+
+                <TextView
+                    android:id="@+id/textFoodLabelValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Not set"
+                    android:textSize="15sp"
+                    android:textColor="@color/text_primary"
+                    android:fontFamily="@font/plus_jakarta_sans_bold" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_edit_small"
+                    android:tint="@color/primary_dark"
+                    android:importantForAccessibility="no"
+                    android:layout_marginStart="8dp" />
+            </LinearLayout>
+
+            <!-- ===== ABF-2: suggested amount, Approve or Keep current (hidden until there is one) ===== -->
+            <LinearLayout
+                android:id="@+id/cardMealSuggestion"
+                style="@style/Pt.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Suggested amount"
+                        style="@style/Pt.Label" />
+
+                    <!-- The estimate pop-up (vet disclaimer) -->
+                    <TextView
+                        android:id="@+id/buttonSuggestionInfo"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:gravity="center"
+                        android:text="ⓘ"
+                        android:textSize="20sp"
+                        android:textColor="@color/primary_dark"
+                        android:contentDescription="About this suggestion"
+                        android:background="?android:attr/selectableItemBackgroundBorderless" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/textSuggestedAmount"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    style="@style/Pt.Body"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:fontFamily="@font/plus_jakarta_sans_bold" />
+
+                <TextView
+                    android:id="@+id/textCurrentAmount"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    style="@style/Pt.Body"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:layout_marginTop="4dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="14dp">
+
+                    <Button
+                        android:id="@+id/buttonKeepCurrent"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="Keep current"
+                        android:textSize="15sp"
+                        android:textAllCaps="false"
+                        android:textColor="@color/primary_dark"
+                        android:fontFamily="@font/plus_jakarta_sans_bold"
+                        android:background="@drawable/bg_secondary_button"
+                        android:stateListAnimator="@null"
+                        android:layout_marginEnd="6dp" />
+
+                    <Button
+                        android:id="@+id/buttonApproveSuggestion"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="Approve"
+                        android:textSize="15sp"
+                        android:stateListAnimator="@null"
+                        android:layout_marginStart="6dp" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -222,7 +446,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
-                <!-- FD-1.3: pick a time and a portion, tap Add meal, then Save schedule -->
+                <!-- FD-1.3: pick a time and the grams, tap Add meal, then Save schedule -->
                 <TimePicker
                     android:id="@+id/timePicker"
                     android:layout_width="wrap_content"
@@ -230,31 +454,46 @@
                     android:layout_gravity="center_horizontal"
                     android:timePickerMode="spinner" />
 
-                <RadioGroup
-                    android:id="@+id/portionGroup"
+                <!-- ABF-4: grams for this meal (10 to 500) -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginStart="-4dp"
-                    android:layout_marginEnd="-4dp">
+                    android:gravity="center_vertical"
+                    android:layout_marginTop="8dp">
 
-                    <RadioButton
-                        android:id="@+id/portionSmall"
-                        style="@style/Pt.Chip"
-                        android:text="Small" />
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Grams for this meal"
+                        style="@style/Pt.Body"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp" />
 
-                    <RadioButton
-                        android:id="@+id/portionMedium"
-                        style="@style/Pt.Chip"
-                        android:checked="true"
-                        android:text="Medium" />
+                    <EditText
+                        android:id="@+id/mealGramsInput"
+                        android:layout_width="96dp"
+                        android:layout_height="48dp"
+                        android:hint="g"
+                        android:inputType="number"
+                        android:maxLength="3"
+                        android:gravity="center"
+                        android:singleLine="true"
+                        android:importantForAutofill="no"
+                        android:background="@drawable/bg_input"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp" />
 
-                    <RadioButton
-                        android:id="@+id/portionLarge"
-                        style="@style/Pt.Chip"
-                        android:text="Large" />
-                </RadioGroup>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="g"
+                        style="@style/Pt.Body"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp"
+                        android:layout_marginStart="8dp" />
+                </LinearLayout>
 
                 <Button
                     android:id="@+id/addMealButton"
@@ -314,38 +553,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
+                <!-- Feed now gives one meal, the same grams as the Per meal tile (no box to type in) -->
                 <TextView
+                    android:id="@+id/textFeedNowAmount"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Give one portion right away, for example if a meal was missed."
+                    android:text="Gives one meal"
                     style="@style/Pt.Body"
+                    android:textColor="@color/text_primary"
                     android:textSize="14sp" />
-
-                <RadioGroup
-                    android:id="@+id/feedNowPortionGroup"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginTop="14dp"
-                    android:layout_marginStart="-4dp"
-                    android:layout_marginEnd="-4dp">
-
-                    <RadioButton
-                        android:id="@+id/feedNowSmall"
-                        style="@style/Pt.Chip"
-                        android:text="Small" />
-
-                    <RadioButton
-                        android:id="@+id/feedNowMedium"
-                        style="@style/Pt.Chip"
-                        android:checked="true"
-                        android:text="Medium" />
-
-                    <RadioButton
-                        android:id="@+id/feedNowLarge"
-                        style="@style/Pt.Chip"
-                        android:text="Large" />
-                </RadioGroup>
 
                 <Button
                     android:id="@+id/feedNowButton"

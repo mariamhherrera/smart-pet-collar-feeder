@@ -15,6 +15,33 @@ class SettingsStorage(context: Context) {
         get() = prefs.getInt(KEY_MEAL_LIMIT, DEFAULT_MEAL_LIMIT)
         set(value) = prefs.edit().putInt(KEY_MEAL_LIMIT, value.coerceIn(1, MAX_MEAL_LIMIT)).apply()
 
+    /** ABF-4.1: kcal per gram from the food label. FoodLabel.NOT_SET (0) until the owner types it. */
+    var kcalPerGram: Double
+        get() = Math.round(prefs.getFloat(KEY_KCAL_PER_GRAM, 0f) * 100) / 100.0   // 2 decimals (3.5, 1.05)
+        set(value) = prefs.edit().putFloat(KEY_KCAL_PER_GRAM, value.toFloat()).apply()
+
+    /** UI-8.3: a lower limit chosen after today's meals passed it. 0 = none. Starts at [nextMealLimitFrom]. */
+    var nextMealLimit: Int
+        get() = prefs.getInt(KEY_NEXT_MEAL_LIMIT, 0)
+        set(value) = prefs.edit().putInt(KEY_NEXT_MEAL_LIMIT, value).apply()
+
+    var nextMealLimitFrom: Long
+        get() = prefs.getLong(KEY_NEXT_MEAL_LIMIT_FROM, 0L)
+        set(value) = prefs.edit().putLong(KEY_NEXT_MEAL_LIMIT_FROM, value).apply()
+
+    /** ABF-4.1: the unit printed on the bag (FoodCalories.FoodUnit name), only to show it back the same way. */
+    var foodUnit: String?
+        get() = prefs.getString(KEY_FOOD_UNIT, null)
+        set(value) = prefs.edit().putString(KEY_FOOD_UNIT, value).apply()
+
+    /**
+     * Grams of food per day the vet recommends. When set, it is used instead of the app's
+     * estimate (ABF-4.2) for the Per meal tile, Feed now and the meals. Null = use the estimate.
+     */
+    var vetGramsPerDay: Int?
+        get() = prefs.getInt(KEY_VET_GRAMS, 0).takeIf { it > 0 }
+        set(value) = prefs.edit().putInt(KEY_VET_GRAMS, value ?: 0).apply()
+
     /** Warn when the food container is below this %. */
     var lowFoodPercent: Int
         get() = prefs.getInt(KEY_LOW_FOOD, DEFAULT_LOW_FOOD)
@@ -58,6 +85,8 @@ class SettingsStorage(context: Context) {
             "safeRadiusMeters" to safeRadius,
             "updatedAt" to System.currentTimeMillis()
         )
+        if (kcalPerGram != FoodLabel.NOT_SET) map["kcalPerGram"] = kcalPerGram
+        vetGramsPerDay?.let { map["vetGramsPerDay"] = it }
         homeLatitude?.let { map["homeLatitude"] = it }
         homeLongitude?.let { map["homeLongitude"] = it }
         return map
@@ -69,6 +98,8 @@ class SettingsStorage(context: Context) {
         const val DEFAULT_LOW_FOOD = 20
         const val DEFAULT_SAFE_RADIUS = 100
         private const val KEY_MEAL_LIMIT = "meal_limit"
+        private const val KEY_NEXT_MEAL_LIMIT = "next_meal_limit"
+        private const val KEY_NEXT_MEAL_LIMIT_FROM = "next_meal_limit_from"
         private const val KEY_LOW_FOOD = "low_food_percent"
         private const val KEY_LESS_ACTIVE = "less_active_alerts"
         private const val KEY_SAFE_ZONE_ALERTS = "safe_zone_alerts"
@@ -76,5 +107,8 @@ class SettingsStorage(context: Context) {
         private const val KEY_HOME_LAT = "home_lat"
         private const val KEY_HOME_LON = "home_lon"
         private const val KEY_APPEARANCE = "appearance"
+        private const val KEY_KCAL_PER_GRAM = "kcal_per_gram"
+        private const val KEY_VET_GRAMS = "vet_grams_per_day"
+        private const val KEY_FOOD_UNIT = "food_unit"
     }
 }

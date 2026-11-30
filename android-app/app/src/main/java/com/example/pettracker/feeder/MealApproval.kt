@@ -100,6 +100,27 @@ object MealApproval {
         return each.takeIf { MealPlan.gramsAreValid(it) }
     }
 
+    /**
+     * When a meal time is added or removed: the same food for the day, shared again between
+     * the new list, so the pet doesn't get double (1 meal of 130 g + a new one = 2 x 65 g).
+     * The day's amount comes from the vet's amount, else the app's estimate (with this week's
+     * activity, inside ±10%), else what the meals added up to before ([previousPerDay]).
+     * Not a change of the day's amount, so it doesn't need Approve (ABF-2).
+     * If nothing can be shared (first meal, no estimate), the meals stay as typed.
+     */
+    @JvmStatic
+    fun reshare(newMeals: List<MealPlan.Meal>, previousPerDay: Int, baseCalories: Int?, activityChange: Double,
+                kcalPerGram: Double, vetGramsPerDay: Int?): List<MealPlan.Meal> {
+        if (newMeals.isEmpty()) return newMeals
+        val count = newMeals.size
+        val perMeal = (if (vetGramsPerDay != null) perMealFromDaily(vetGramsPerDay, count)
+                       else estimatedPerMeal(baseCalories, activityChange, kcalPerGram, count)
+                           ?.takeIf { MealPlan.gramsAreValid(it) })
+            ?: (if (previousPerDay > 0) perMealFromDaily(previousPerDay, count) else null)
+            ?: return newMeals
+        return MealPlan.sorted(newMeals).map { it.copy(grams = perMeal) }
+    }
+
     /** "Gives one meal: 62 g" under the Feed now button, or how to get an amount. */
     @JvmStatic
     fun feedNowText(grams: Int?): String =

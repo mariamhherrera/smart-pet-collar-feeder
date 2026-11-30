@@ -586,8 +586,23 @@ public class ScheduleActivity extends Activity {
             Toast.makeText(this, result.getError(), Toast.LENGTH_LONG).show();
             return;
         }
-        meals = new ArrayList<>(result.getMeals());
+        meals = reshare(result.getMeals(), MealPlan.gramsPerDay(meals));
         showMeals();
+    }
+
+    /**
+     * After adding or removing a meal time: the same food for the day, shared between all the
+     * meals (vet amount, else the app's estimate, else the total from before). Not saved yet.
+     */
+    private ArrayList<MealPlan.Meal> reshare(List<MealPlan.Meal> newMeals, int previousPerDay) {
+        String uid = FirebaseAuth.getInstance().getUid();
+        PetProfile profile = uid == null ? null : new DatabaseHelper(this).getPetProfile(uid);
+        SettingsStorage settings = new SettingsStorage(this);
+        List<MealPlan.Meal> shared = MealApproval.reshare(newMeals, previousPerDay,
+                DailyCalories.forProfile(profile), storage.getActivityChange(),
+                settings.getKcalPerGram(), settings.getVetGramsPerDay());
+        if (!shared.isEmpty()) mealGramsInput.setText(String.valueOf(shared.get(0).getGrams()));
+        return new ArrayList<>(shared);
     }
 
     /** FD-1.3: the meals as chips, 3 per row ("08:00 120g ×"). The next meal is light teal. */
@@ -618,7 +633,7 @@ public class ScheduleActivity extends Activity {
             remove.setContentDescription("Remove the " + meal.getTimeText() + " meal");
             final int index = i;
             remove.setOnClickListener(v -> {
-                meals = new ArrayList<>(MealPlan.remove(meals, index));
+                meals = reshare(MealPlan.remove(meals, index), MealPlan.gramsPerDay(meals));
                 showMeals();
             });
             row.addView(chip);

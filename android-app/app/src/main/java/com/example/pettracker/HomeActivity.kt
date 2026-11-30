@@ -151,6 +151,8 @@ class HomeActivity : Activity() {
         }
 
         showPetInformation()
+        // UI-8.3: same meal limit as the feeder and the other pages (from Firebase)
+        MealLimitSync.pull(this) { showMealsToday() }
         resumed = true
         attachCloudListeners()
         // The link may have changed on another phone: if so, listen to the new collar
@@ -315,24 +317,33 @@ class HomeActivity : Activity() {
         feedAmountText.text = MealApproval.feedNowText(feedNowGrams())
     }
 
-    /** Next meal card: the time and grams saved on the Feeder page. */
+    /**
+     * Next meal card: the next of the meals saved on the Feeder page (FD-1.3), with its grams.
+     * "then 19:30" when another meal comes later today. After the last meal: tomorrow's first one.
+     */
     private fun showNextMeal() {
-        val schedule = ScheduleStorage(this)
         val textNextMeal = findViewById<TextView>(R.id.textNextMeal)
         val textNextPortion = findViewById<TextView>(R.id.textNextPortion)
+        val now = Calendar.getInstance()
+        // FD-1.3: the next of the meals saved on the Feeder page (after the last one: tomorrow's first)
+        val next = MealPlan.next(ScheduleStorage(this).meals,
+            now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE))
 
-        if (!schedule.hasSchedule()) {
+        if (next == null) {
             textNextMeal.text = "Not set"
             textNextPortion.text = "Set a schedule"
             return
         }
 
-        // Write the time the way the phone does (6:00 PM or 18:00)
-        val time = Calendar.getInstance()
-        time.set(Calendar.HOUR_OF_DAY, schedule.hour)
-        time.set(Calendar.MINUTE, schedule.minute)
-        textNextMeal.text = android.text.format.DateFormat.getTimeFormat(this).format(time.time)
-        textNextPortion.text = MealPlan.gramsText(schedule.grams)        // ABF-4
+        textNextMeal.text = next.meal.timeText          // always 24-hour, like the rest of the app
+        val grams = MealPlan.gramsText(next.meal.grams)  // ABF-4
+        // One short line under the time: "120 g · then 19:30", or "Tomorrow · 120 g" after the last meal
+        val then = next.then
+        textNextPortion.text = when {
+            next.tomorrow -> "Tomorrow · $grams"
+            then != null -> "$grams · then ${then.timeText}"
+            else -> grams
+        }
     }
 
     /** Feed now gives one meal: the same grams as the Per meal tile on the Feeder page. */
@@ -384,6 +395,7 @@ class HomeActivity : Activity() {
     /** Collar tile: online if a reading came in the last 30 seconds. */
     /** Feeder tile. COM-3.3: online only if the feeder wrote its status in the last 90 s. */
     private fun showFeederOnline() {
+        showNextMeal()   // FD-1.3: moves on to the next meal once a meal time has passed
         val status = lastFeederStatus
         val text = findViewById<TextView>(R.id.textFeederConnection)
         val connected = FeederStatus.isOnline(status, System.currentTimeMillis())
@@ -434,7 +446,7 @@ class HomeActivity : Activity() {
 
     /** "4:05 PM" for today, or "Nov 10, 2026, 4:05 PM" for another day. */
     private fun clock(time: Long): String {
-        val timeText = android.text.format.DateFormat.getTimeFormat(this).format(Date(time))
+        val timeText = TimeText.format(Date(time))     // always 24-hour
         return if (MealLimit.startOfDay(time) == MealLimit.startOfDay(System.currentTimeMillis())) timeText
         else DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(time)) + ", " + timeText
     }

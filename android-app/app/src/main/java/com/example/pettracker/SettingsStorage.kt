@@ -20,6 +20,15 @@ class SettingsStorage(context: Context) {
         get() = Math.round(prefs.getFloat(KEY_KCAL_PER_GRAM, 0f) * 100) / 100.0   // 2 decimals (3.5, 1.05)
         set(value) = prefs.edit().putFloat(KEY_KCAL_PER_GRAM, value.toFloat()).apply()
 
+    /** UI-8.3: a lower limit chosen after today's meals passed it. 0 = none. Starts at [nextMealLimitFrom]. */
+    var nextMealLimit: Int
+        get() = prefs.getInt(KEY_NEXT_MEAL_LIMIT, 0)
+        set(value) = prefs.edit().putInt(KEY_NEXT_MEAL_LIMIT, value).apply()
+
+    var nextMealLimitFrom: Long
+        get() = prefs.getLong(KEY_NEXT_MEAL_LIMIT_FROM, 0L)
+        set(value) = prefs.edit().putLong(KEY_NEXT_MEAL_LIMIT_FROM, value).apply()
+
     /** Warn when the food container is below this %. */
     var lowFoodPercent: Int
         get() = prefs.getInt(KEY_LOW_FOOD, DEFAULT_LOW_FOOD)
@@ -75,6 +84,8 @@ class SettingsStorage(context: Context) {
         const val DEFAULT_LOW_FOOD = 20
         const val DEFAULT_SAFE_RADIUS = 100
         private const val KEY_MEAL_LIMIT = "meal_limit"
+        private const val KEY_NEXT_MEAL_LIMIT = "next_meal_limit"
+        private const val KEY_NEXT_MEAL_LIMIT_FROM = "next_meal_limit_from"
         private const val KEY_LOW_FOOD = "low_food_percent"
         private const val KEY_LESS_ACTIVE = "less_active_alerts"
         private const val KEY_SAFE_ZONE_ALERTS = "safe_zone_alerts"

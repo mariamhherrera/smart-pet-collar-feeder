@@ -56,6 +56,13 @@ int main() {
   int no = parseMeals("08:00,130;19:30,90", other);
   check(!sameMeals(before, nb, other, no), "different grams = changed");
 
+  // UI-8.3: a lower limit for tomorrow
+  long long midnight = 1764478800000LL;
+  check(limitToUse(6, 3, midnight, midnight - 1) == 6, "before midnight: today's limit");
+  check(limitToUse(6, 3, midnight, midnight) == 3, "from midnight: the new limit");
+  check(limitToUse(6, 0, 0, midnight) == 6, "nothing waiting");
+  check(limitToUse(6, 3, midnight, 0) == 6, "date unknown: keep today's limit");
+
   printf("%d checks, %d failed\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }

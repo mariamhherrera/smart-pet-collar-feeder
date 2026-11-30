@@ -351,6 +351,18 @@ void checkSettings() {
   String response;
   if (firebaseRequest("GET", ownerPath("settings/mealLimit"), "", "", response) == 200) {
     int limit = response.toInt();
+    // UI-8.3: a lower limit chosen after today's meals passed it starts at midnight (feeder/nextLimit)
+    int nextLimit = 0;
+    long long nextFrom = 0;
+    String nextResponse;
+    if (firebaseRequest("GET", ownerPath("feeder/nextLimit"), "", "", nextResponse) == 200) {
+      JsonDocument next;
+      if (!deserializeJson(next, nextResponse) && next.is<JsonObject>()) {
+        nextLimit = next["limit"] | 0;
+        nextFrom = next["from"] | 0LL;
+      }
+    }
+    limit = limitToUse(limit, nextLimit, nextFrom, epochMsNow());
     if (limit >= 1 && limit <= MAX_FEEDS_PER_DAY) saveLimit(limit);
   }
   if (firebaseRequest("GET", ownerPath("feeder/schedule"), "", "", response) == 200) {

@@ -26,6 +26,35 @@ object MealLimit {
     fun canFeed(mealsToday: Int, limit: Int): Boolean = mealsToday < limit
 
     /**
+     * A change of the meal limit in Settings. [today] is the limit to use now,
+     * [tomorrow] is a lower limit that starts at midnight (null = nothing waiting).
+     */
+    data class LimitChange(val today: Int, val tomorrow: Int?)
+
+    /**
+     * UI-8.3: raising the limit always works right away. Lowering it under the meals already
+     * given today would read "6 of 3", so then today keeps its limit and the new one starts tomorrow.
+     */
+    @JvmStatic
+    fun planChange(chosen: Int, current: Int, mealsToday: Int): LimitChange =
+        if (chosen < current && mealsToday > chosen) LimitChange(current, chosen)
+        else LimitChange(chosen, null)
+
+    /** The limit to use at [now]: the waiting one once its day has started, otherwise the current one. */
+    @JvmStatic
+    fun effectiveLimit(current: Int, next: Int?, nextFrom: Long?, now: Long): Int =
+        if (next != null && nextFrom != null && now >= nextFrom) next else current
+
+    /** Midnight at the start of tomorrow (phone time), when a lowered limit starts. */
+    @JvmStatic
+    fun startOfTomorrow(now: Long): Long {
+        val c = Calendar.getInstance()
+        c.timeInMillis = startOfDay(now)
+        c.add(Calendar.DAY_OF_YEAR, 1)
+        return c.timeInMillis
+    }
+
+    /**
      * The meal limit saved in Firebase (settings/mealLimit), or null if it is missing or wrong.
      * Firebase is the one place every phone and the feeder read, so it wins over the phone's copy.
      */

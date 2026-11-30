@@ -60,12 +60,14 @@ class SettingsActivity : Activity() {
 
         // Meals per day: - and + buttons, 1 to 6
         textMealLimit = findViewById(R.id.textMealLimit)
-        mealLimit = settings.mealLimit
+        mealLimit = chosenMealLimit()
         showMealLimit()
+        showNextMealLimit()
         // UI-8.3: show the limit the feeder really uses (Firebase), in case this phone's copy is old
         MealLimitSync.pull(this) {
-            mealLimit = settings.mealLimit
+            mealLimit = chosenMealLimit()
             showMealLimit()
+            showNextMealLimit()
         }
         findViewById<Button>(R.id.buttonMealLimitMinus).setOnClickListener {
             if (mealLimit > 1) mealLimit--
@@ -124,6 +126,18 @@ class SettingsActivity : Activity() {
         textMealLimit.text = mealLimit.toString()
     }
 
+    /** The limit the owner picked: the one waiting for tomorrow if there is one, otherwise today's. */
+    private fun chosenMealLimit(): Int =
+        if (settings.nextMealLimit > 0) settings.nextMealLimit else settings.mealLimit
+
+    /** UI-8.3: "Today stays at 6 meals (already given). 3 from tomorrow." under the Save button. */
+    private fun showNextMealLimit() {
+        if (settings.nextMealLimit > 0) {
+            findViewById<TextView>(R.id.textSettingsSaved).text =
+                "Today stays at ${settings.mealLimit} meals (already given). ${settings.nextMealLimit} per day from tomorrow."
+        }
+    }
+
     /** "Not set yet" or the saved home coordinates. */
     private fun showHome() {
         val lat = settings.homeLatitude
@@ -170,7 +184,6 @@ class SettingsActivity : Activity() {
             return
         }
         settings.kcalPerGram = kcalPerGram
-        settings.mealLimit = mealLimit
         settings.lowFoodPercent = when (lowFoodGroup.checkedRadioButtonId) {
             R.id.lowFood10 -> 10
             R.id.lowFood30 -> 30
@@ -184,11 +197,18 @@ class SettingsActivity : Activity() {
         }
         settings.safeZoneAlerts = switchSafeZone.isChecked
 
-        saved.text = "Saved on this phone"
-        val uid = auth.currentUser?.uid ?: return
-        PetCloudRepository(uid).saveSettings(settings.toMap()) { error ->
-            runOnUiThread {
-                saved.text = if (error == null) "Settings saved" else "Saved on this phone only ($error)"
+        saved.text = "Saving…"
+        // UI-8.3: raising the meal limit works now; lowering it under today's meals starts tomorrow
+        MealLimitSync.change(this, mealLimit) { plan ->
+            val limitNote = if (plan.tomorrow != null)
+                " Your pet already had more than ${plan.tomorrow} meals today, so the limit of ${plan.tomorrow} starts tomorrow."
+            else ""
+            saved.text = "Saved on this phone.$limitNote"
+            val uid = auth.currentUser?.uid ?: return@change
+            PetCloudRepository(uid).saveSettings(settings.toMap()) { error ->
+                runOnUiThread {
+                    saved.text = (if (error == null) "Settings saved." else "Saved on this phone only ($error).") + limitNote
+                }
             }
         }
     }

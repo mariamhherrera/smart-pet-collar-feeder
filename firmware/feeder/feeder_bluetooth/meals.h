@@ -95,6 +95,14 @@ inline int dueMeal(const Meal meals[], int count, long secondOfDay, unsigned don
   return -1;
 }
 
+// UI-8.3: the meal limit to use. A lower limit chosen after today's meals already passed it
+// waits until midnight (nextFrom, in ms since 1970). nextLimit 0 = nothing waiting.
+// now is 0 while the date is unknown: then today's limit is kept.
+inline int limitToUse(int current, int nextLimit, long long nextFrom, long long now) {
+  bool started = nextLimit >= 1 && nextLimit <= MAX_MEALS && nextFrom > 0 && now >= nextFrom;
+  return started ? nextLimit : current;
+}
+
 // When the list changes, a meal keeps "done today" if the old list had a done meal
 // at the same time. So editing the schedule never gives a meal twice in one day.
 inline unsigned carryDone(const Meal oldMeals[], int oldCount, unsigned oldMask,

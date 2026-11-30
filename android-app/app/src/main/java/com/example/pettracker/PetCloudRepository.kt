@@ -225,6 +225,39 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
             })
     }
 
+    /**
+     * UI-8.3: the limit now (settings/mealLimit) and a lower one waiting for tomorrow
+     * (feeder/nextLimit = {limit, from}), which the feeder also reads.
+     * onDone(current, next, nextFrom): null for anything not saved.
+     */
+    fun loadMealLimits(onDone: (Int?, Int?, Long?) -> Unit) {
+        userRoot.child("settings").child("mealLimit")
+            .addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(current: DataSnapshot) {
+                    userRoot.child("feeder").child("nextLimit")
+                        .addListenerForSingleValueEvent(object : ValueEventListener {
+                            override fun onDataChange(next: DataSnapshot) {
+                                onDone(MealLimit.limitFromCloud(current.value),
+                                    MealLimit.limitFromCloud(next.child("limit").value),
+                                    (next.child("from").value as? Number)?.toLong())
+                            }
+                            override fun onCancelled(error: DatabaseError) {
+                                onDone(MealLimit.limitFromCloud(current.value), null, null)
+                            }
+                        })
+                }
+                override fun onCancelled(error: DatabaseError) { onDone(null, null, null) }
+            })
+    }
+
+    /** Saves the limit now, and the lower one for tomorrow (or removes it when [next] is null). */
+    fun saveMealLimits(current: Int, next: Int?, nextFrom: Long?) {
+        userRoot.updateChildren(mapOf<String, Any?>(
+            "settings/mealLimit" to current,
+            "feeder/nextLimit" to if (next != null && nextFrom != null) mapOf("limit" to next, "from" to nextFrom) else null
+        ))
+    }
+
     /** Only the meal limit (the other settings are left as they are). */
     fun saveMealLimit(limit: Int) {
         userRoot.child("settings").child("mealLimit").setValue(limit)

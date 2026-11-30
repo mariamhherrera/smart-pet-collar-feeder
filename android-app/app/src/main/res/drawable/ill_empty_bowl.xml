@@ -1,0 +1,12 @@
+<!-- Empty food bowl with a little heart: Home's Last meal card when there is no meal yet. Original drawing made for PetTracker. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="54dp"
+    android:viewportWidth="96"
+    android:viewportHeight="80">
+  <path android:fillColor="@color/card_border" android:pathData="M14,72a34,5 0,1 0,68 0a34,5 0,1 0,-68 0z"/>
+  <path android:fillColor="#FB923C" android:pathData="M18,46h60l-8,22H26z"/>
+  <path android:strokeColor="#EA580C" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M16,46h64"/>
+  <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeAlpha="0.8" android:pathData="M34,58c4,-3 8,3 14,0s10,-3 14,0"/>
+  <path android:fillColor="#FCA5A5" android:pathData="M48,30c-3,-4 1,-8 4,-5c3,-3 7,1 4,5l-4,4z"/>
+</vector>

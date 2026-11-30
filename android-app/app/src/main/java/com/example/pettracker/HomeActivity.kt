@@ -8,6 +8,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.content.res.ColorStateList
+import android.view.HapticFeedbackConstants
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.RadioGroup
@@ -65,6 +67,8 @@ class HomeActivity : Activity() {
 
     // UI-8.3: meals given today, from the feeding history in Firebase
     private var mealsToday = 0
+    private var lastNightSleepMinutes: Long? = null   // greeting: last night's sleep (COL-10)
+    private var activeMinutesToday = 0L               // greeting: walking + running today (COL-2.3)
     private var lastLocation: CollarReading? = null // newest reading that had a GPS position
 
     // Feeder (FD-2.1): one Bluetooth link to PetFeeder_ESP32
@@ -282,17 +286,16 @@ class HomeActivity : Activity() {
         val user = auth.currentUser ?: return
         val profile = database.getPetProfile(user.uid)
 
-        findViewById<TextView>(R.id.textWelcome).text =
-            "Welcome, ${user.email ?: "User"}"
-
         findViewById<TextView>(R.id.textPetName).text =
             profile?.name?.let { "Hi, $it!" } ?: "Add your pet"
+        showGreeting()
 
         // Same pet on every phone of this account: use the online profile if another phone changed it
         PetProfileSync.sync(this, user.uid) { synced ->
             runOnUiThread {
                 if (!isFinishing && synced != null && synced.name != profile?.name) {
                     findViewById<TextView>(R.id.textPetName).text = "Hi, ${synced.name}!"
+                    showGreeting()
                 }
             }
         }
@@ -328,6 +331,35 @@ class HomeActivity : Activity() {
         val reached = !MealLimit.canFeed(mealsToday, limit)
         textMealsToday.text = if (reached) "Limit reached ($mealsToday of $limit)" else "$mealsToday of $limit meals today"
         textMealsToday.setTextColor(if (reached) getColor(R.color.bad) else getColor(R.color.text_secondary))
+        showGreeting()
+    }
+
+    /**
+     * Greeting card: "Good morning / afternoon / evening" with a sun, cloud or moon and its own colour,
+     * plus one line from real data (Greeting.kt). Only shows data the app already has.
+     */
+    private fun showGreeting() {
+        val part = Greeting.partOfDay(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
+        val pet = findViewById<TextView>(R.id.textPetName).text.toString()
+            .removePrefix("Hi, ").removeSuffix("!").takeIf { it != "Add your pet" }
+
+        val (cardColor, icon, textColor) = when (part) {
+            Greeting.Part.MORNING -> Triple(R.color.hero, R.drawable.ic_sun_dots, R.color.greeting_morning)
+            Greeting.Part.AFTERNOON -> Triple(R.color.hero_afternoon, R.drawable.ic_cloud_sun, R.color.greeting_afternoon)
+            Greeting.Part.EVENING -> Triple(R.color.hero_evening, R.drawable.ic_moon_filled, R.color.greeting_evening)
+        }
+        findViewById<View>(R.id.cardHero).backgroundTintList = ColorStateList.valueOf(getColor(cardColor))
+
+        val iconView = findViewById<ImageView>(R.id.iconGreeting)
+        iconView.setImageResource(icon)
+        iconView.imageTintList = ColorStateList.valueOf(getColor(textColor))
+
+        val hello = findViewById<TextView>(R.id.textWelcome)
+        hello.text = Greeting.hello(part)
+        hello.setTextColor(getColor(textColor))
+
+        findViewById<TextView>(R.id.textGreetingLine).text = Greeting.line(
+            part, pet, lastNightSleepMinutes, activeMinutesToday, mealsToday, SettingsStorage(this).mealLimit)
     }
 
     /** Collar tile: online if a reading came in the last 30 seconds. */
@@ -351,22 +383,33 @@ class HomeActivity : Activity() {
     }
 
     private fun showCollarOnline() {
+        val batteryRow = findViewById<View>(R.id.rowBatteryHome)
         if (collarId == null) {
             textConnection.text = "No collar linked"
             textConnection.setTextColor(getColor(R.color.text_secondary))
+            batteryRow.visibility = View.GONE
             return
         }
         if (lastCollarReadingTime == 0L) {
             textConnection.text = "Waiting for the collar"
             textConnection.setTextColor(getColor(R.color.text_secondary))
+            batteryRow.visibility = View.GONE
             return
         }
         val online = System.currentTimeMillis() - lastCollarReadingTime < 30_000L
-        val status = if (online) "Online" else "Offline since " + clock(lastCollarReadingTime)
-        // COM-5.2: battery % under the status, same number as the Collar page
-        val battery = lastBattery?.let { "\nBattery $it%" } ?: ""
-        textConnection.text = status + battery
+        textConnection.text = if (online) "Online" else "Offline since " + clock(lastCollarReadingTime)
         textConnection.setTextColor(if (online) getColor(R.color.good) else getColor(R.color.bad))
+
+        // COM-5.2: battery under the status, same number as the Collar page, now as a little icon
+        val percent = lastBattery
+        batteryRow.visibility = if (percent != null) View.VISIBLE else View.GONE
+        if (percent != null) {
+            val icon = findViewById<BatteryIconView>(R.id.batteryHome)
+            icon.percent = percent
+            val text = findViewById<TextView>(R.id.textBatteryHome)
+            text.text = "$percent%"
+            text.setTextColor(icon.color)
+        }
     }
 
     /** 1, 2, 3 -> Small, Medium, Large */
@@ -402,6 +445,13 @@ class HomeActivity : Activity() {
             findViewById<TextView>(R.id.textActivityTime).text = "Pair it in the pet profile (top right)"
         }
 
+        // Greeting: last night's sleep (the collar saves it under this morning's date)
+        val todayKey = HistoryRange.dayKey(System.currentTimeMillis())
+        cloud.loadCollarDays(todayKey, todayKey,
+            onValue = { days -> runOnUiThread { lastNightSleepMinutes = SleepNights.sleepMinutes(days[todayKey]); showGreeting() } },
+            onError = { }
+        )
+
         // Collar: newest reading (activity, location), also saved in the history (UI-6.1)
         collarListener = cloud.listenToLatestCollar(
             onValue = { row ->
@@ -409,7 +459,10 @@ class HomeActivity : Activity() {
                     val reading = CollarReading.fromMap(row) ?: return@runOnUiThread
                     lastCollarReadingTime = if (reading.timeMillis > 0) reading.timeMillis else System.currentTimeMillis()
                     if (reading.battery != null) lastBattery = reading.battery
+                    val today = reading.secondsToday(HistoryRange.dayKey(System.currentTimeMillis()))
+                    activeMinutesToday = (today[1] + today[2]) / 60   // walking + running
                     showCollarOnline()
+                    showGreeting()
                     cloud.saveReadingToHistory(reading)
 
                     // COL-2.2: Resting / Walking / Running ("Measuring…" for the first 4 seconds)
@@ -440,6 +493,7 @@ class HomeActivity : Activity() {
                 runOnUiThread {
                     mealsToday = MealLimit.mealsToday(rows)
                     showMealsToday()
+                    showLastMeal(rows)
                 }
             },
             onError = { message -> runOnUiThread { textFeeder.text = "Firebase feed history error: $message" } }
@@ -562,6 +616,7 @@ class HomeActivity : Activity() {
                     // Same 3 seconds as the feeder's cooldown, so one tap = one meal
                     buttonFeedNow.postDelayed({ setFeedNowEnabled(true) }, FEED_LOCK_MS)
                     textFeeder.text = "Feed Now sent. Waiting for the feeder to confirm."
+                    playFeedAnimation()
                 }
             }
         } ?: run {
@@ -569,6 +624,51 @@ class HomeActivity : Activity() {
                 setFeedNowEnabled(true)
                 showFeederStatus("Firebase is not connected and Bluetooth backup is off.", false)
             }
+        }
+    }
+
+    /**
+     * Last meal card: the newest feeding ("Medium portion", "Today 6:02 p.m. · Given"),
+     * or the empty bowl when there is none yet.
+     */
+    private fun showLastMeal(rows: List<Map<String, Any>>) {
+        val now = System.currentTimeMillis()
+        val meal = FeedingHistory.fromRows(rows, now).firstOrNull()
+        val bowl = findViewById<View>(R.id.imageLastMealEmpty)
+        val title = findViewById<TextView>(R.id.textLastMealTime)
+        val detail = findViewById<TextView>(R.id.textLastMealDetail)
+
+        if (meal == null) {
+            bowl.visibility = View.VISIBLE
+            title.text = "No meals yet"
+            detail.text = "Tap Feed now, or set a schedule"
+            return
+        }
+        bowl.visibility = View.GONE
+        title.text = FeedingHistory.portionName(meal.portion) + " portion"
+        val day = if (MealLimit.startOfDay(meal.time) == MealLimit.startOfDay(now)) "Today"
+                  else java.text.SimpleDateFormat("MMM d", java.util.Locale.getDefault()).format(Date(meal.time))
+        detail.text = "$day ${clock(meal.time)} · ${FeedingHistory.stateName(meal.state)}"
+    }
+
+    /** Feed now was sent: the button bounces, 3 paw prints float up, and the phone gives a tiny vibration. */
+    private fun playFeedAnimation() {
+        buttonFeedNow.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+
+        buttonFeedNow.animate().scaleX(0.92f).scaleY(0.92f).setDuration(120).withEndAction {
+            buttonFeedNow.animate().scaleX(1.05f).scaleY(1.05f).setDuration(140).withEndAction {
+                buttonFeedNow.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+            }.start()
+        }.start()
+
+        val rise = -80f * resources.displayMetrics.density
+        listOf(R.id.paw1, R.id.paw2, R.id.paw3).forEachIndexed { i, id ->
+            val paw = findViewById<View>(id)
+            paw.translationY = 0f
+            paw.alpha = 0f
+            paw.animate().setStartDelay(i * 150L).setDuration(250).alpha(1f).withEndAction {
+                paw.animate().setStartDelay(0).setDuration(1000).translationY(rise).alpha(0f).start()
+            }.start()
         }
     }
 

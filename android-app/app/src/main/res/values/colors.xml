@@ -53,4 +53,12 @@
     <color name="rose">#BE123C</color>               <!-- out exploring -->
     <color name="warn">#B45309</color>               <!-- waiting -->
     <color name="warn_light">#FEF3C7</color>
+
+    <!-- Home greeting by time of day (Greeting.kt): card colour and icon / text colour -->
+    <color name="hero_afternoon">#E0F2FE</color>
+    <color name="hero_evening">#E0E7FF</color>
+    <color name="greeting_morning">#B45309</color>
+    <color name="greeting_afternoon">#0369A1</color>
+    <color name="greeting_evening">#4338CA</color>
+    <color name="battery_medium">#C2410C</color>
 </resources>

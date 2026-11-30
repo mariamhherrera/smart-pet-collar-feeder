@@ -91,13 +91,22 @@
                         style="@style/Pt.Title"
                         android:textSize="14sp" />
 
+                    <!-- Battery icon (green / orange / red) + % -->
+                    <com.example.pettracker.BatteryIconView
+                        android:id="@+id/batteryCollar"
+                        android:layout_width="28dp"
+                        android:layout_height="14dp"
+                        android:visibility="gone" />
+
                     <TextView
                         android:id="@+id/textCollarBattery"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="--%"
                         style="@style/Pt.Body"
-                        android:textSize="14sp" />
+                        android:textSize="14sp"
+                        android:fontFamily="@font/plus_jakarta_sans_bold"
+                        android:layout_marginStart="8dp" />
                 </LinearLayout>
 
                 <Button
@@ -462,8 +471,51 @@
                         android:layout_marginStart="10dp" />
                 </LinearLayout>
 
+                <!-- Sleepy dog, shown instead of the activity while waiting for the collar (or no collar linked) -->
+                <LinearLayout
+                    android:id="@+id/layoutCollarWaiting"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginTop="12dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/imageSleepyDog"
+                        android:layout_width="72dp"
+                        android:layout_height="60dp"
+                        android:src="@drawable/ill_sleepy_dog"
+                        android:importantForAccessibility="no" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:layout_marginStart="12dp">
+
+                        <TextView
+                            android:id="@+id/textWaitingTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Waiting for the collar"
+                            style="@style/Pt.Title" />
+
+                        <TextView
+                            android:id="@+id/textWaitingDetail"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Turn it on and keep it near Wi-Fi"
+                            style="@style/Pt.Body"
+                            android:textSize="12sp"
+                            android:layout_marginTop="2dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
                 <!-- The word, then the dog symbol (resting / walking / running) right after it, no circle -->
                 <LinearLayout
+                    android:id="@+id/rowCollarActivity"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"

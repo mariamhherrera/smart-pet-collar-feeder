@@ -103,6 +103,208 @@
                     android:importantForAccessibility="no" />
             </LinearLayout>
 
+            <!-- ===== Today's goal: active minutes ring + streak (GoalStreak, HomeActivity.showGoal()) =====
+                 Ring fills with walking + running minutes. Goal reached: happy pet + confetti; tap the pet to wiggle.
+                 Hidden until a collar is paired. -->
+            <FrameLayout
+                android:id="@+id/cardGoal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_card"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:padding="16dp"
+                    android:baselineAligned="false">
+
+                    <FrameLayout
+                        android:layout_width="116dp"
+                        android:layout_height="116dp">
+
+                        <com.example.pettracker.GoalRingView
+                            android:id="@+id/ringGoal"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent" />
+
+                        <!-- While the goal is open: "42" / "of 60 min" -->
+                        <LinearLayout
+                            android:id="@+id/layoutGoalNumbers"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:orientation="vertical"
+                            android:gravity="center_horizontal">
+
+                            <TextView
+                                android:id="@+id/textGoalMinutes"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textSize="28sp"
+                                android:textColor="@color/text_primary"
+                                android:fontFamily="@font/plus_jakarta_sans_extrabold"
+                                android:includeFontPadding="false" />
+
+                            <TextView
+                                android:id="@+id/textGoalOf"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="of 60 min"
+                                android:textSize="11sp"
+                                android:textColor="@color/text_secondary"
+                                android:fontFamily="@font/plus_jakarta_sans_semibold" />
+                        </LinearLayout>
+
+                        <!-- Goal reached: the happy dog or cat. Tap it to make it wiggle -->
+                        <ImageView
+                            android:id="@+id/imageGoalPet"
+                            android:layout_width="66dp"
+                            android:layout_height="55dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ill_happy_dog"
+                            android:visibility="gone"
+                            android:contentDescription="Happy pet: goal reached" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="14dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Today's goal"
+                            style="@style/Pt.Label" />
+
+                        <TextView
+                            android:id="@+id/textGoalTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text=""
+                            android:textSize="18sp"
+                            android:textColor="@color/text_primary"
+                            android:fontFamily="@font/plus_jakarta_sans_extrabold" />
+
+                        <TextView
+                            android:id="@+id/textGoalLine"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text=""
+                            android:textSize="12sp"
+                            android:textColor="@color/text_secondary" />
+
+                        <!-- "🔥 6-day streak" or "✨ Start a new streak today" -->
+                        <TextView
+                            android:id="@+id/textGoalStreak"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_goal_pill"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:paddingTop="4dp"
+                            android:paddingBottom="4dp"
+                            android:text=""
+                            android:textSize="12sp"
+                            android:fontFamily="@font/plus_jakarta_sans_extrabold" />
+
+                        <!-- The last 7 days: M T W T F S S (filled in by HomeActivity.showGoal()) -->
+                        <LinearLayout
+                            android:id="@+id/layoutGoalWeek"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/goalDay0"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:layout_marginEnd="5dp"
+                                android:gravity="center"
+                                android:background="@drawable/bg_goal_dot"
+                                android:textSize="10sp"
+                                android:fontFamily="@font/plus_jakarta_sans_extrabold" />
+
+                            <TextView
+                                android:id="@+id/goalDay1"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:layout_marginEnd="5dp"
+                                android:gravity="center"
+                                android:background="@drawable/bg_goal_dot"
+                                android:textSize="10sp"
+                                android:fontFamily="@font/plus_jakarta_sans_extrabold" />
+
+                            <TextView
+                                android:id="@+id/goalDay2"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:layout_marginEnd="5dp"
+                                android:gravity="center"
+                                android:background="@drawable/bg_goal_dot"
+                                android:textSize="10sp"
+                                android:fontFamily="@font/plus_jakarta_sans_extrabold" />
+
+                            <TextView
+                                android:id="@+id/goalDay3"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:layout_marginEnd="5dp"
+                                android:gravity="center"
+                                android:background="@drawable/bg_goal_dot"
+                                android:textSize="10sp"
+                                android:fontFamily="@font/plus_jakarta_sans_extrabold" />
+
+                            <TextView
+                                android:id="@+id/goalDay4"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:layout_marginEnd="5dp"
+                                android:gravity="center"
+                                android:background="@drawable/bg_goal_dot"
+                                android:textSize="10sp"
+                                android:fontFamily="@font/plus_jakarta_sans_extrabold" />
+
+                            <TextView
+                                android:id="@+id/goalDay5"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:layout_marginEnd="5dp"
+                                android:gravity="center"
+                                android:background="@drawable/bg_goal_dot"
+                                android:textSize="10sp"
+                                android:fontFamily="@font/plus_jakarta_sans_extrabold" />
+
+                            <TextView
+                                android:id="@+id/goalDay6"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:gravity="center"
+                                android:background="@drawable/bg_goal_dot"
+                                android:textSize="10sp"
+                                android:fontFamily="@font/plus_jakarta_sans_extrabold" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Confetti when the goal is reached (on top, does not catch taps) -->
+                <com.example.pettracker.ConfettiView
+                    android:id="@+id/confettiGoal"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+            </FrameLayout>
+
             <!-- ===== Alert (COL-5, COL-6): left the safe zone, collar offline. Hidden when all is fine ===== -->
             <TextView
                 android:id="@+id/textAlert"

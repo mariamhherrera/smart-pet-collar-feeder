@@ -52,4 +52,12 @@
     <color name="greeting_afternoon">#7DD3FC</color>
     <color name="greeting_evening">#C7D2FE</color>
     <color name="battery_medium">#FB923C</color>
+
+    <!-- Today's goal ring on Home, dark mode -->
+    <color name="goal_track">#22302D</color>
+    <color name="goal_end">#4ADE80</color>
+    <color name="goal_dot_empty">#2A3532</color>
+    <color name="streak_bg">#3A2414</color>
+    <color name="streak_text">#FDBA74</color>
+    <color name="streak_new_bg">#22302D</color>
 </resources>

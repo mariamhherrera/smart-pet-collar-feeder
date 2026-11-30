@@ -281,7 +281,7 @@
                         android:id="@+id/textFoundQuestion"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Link this collar to your pet?"
+                        android:text="Pair this collar with your pet?"
                         style="@style/Pt.Title" />
 
                     <TextView

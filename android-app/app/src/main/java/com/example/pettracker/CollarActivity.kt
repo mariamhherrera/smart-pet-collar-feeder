@@ -137,7 +137,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
         showLocation()
     }
 
-    /** Starts listening to the linked collar (or shows "No collar linked"). */
+    /** Starts listening to the paired collar (or shows "No collar paired"). */
     private fun listenToCollar(uid: String, id: String?) {
         stopListening()
         collarId = id
@@ -322,11 +322,11 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
     }
 
     private fun showNoCollar() {
-        textStatus.text = "No collar linked. Pair it in the pet profile."
+        textStatus.text = "No collar paired. Pair it in the pet profile."
         textStatus.setTextColor(getColor(R.color.text_secondary))
-        findViewById<TextView>(R.id.textCollarActivity).text = "No collar linked"
+        findViewById<TextView>(R.id.textCollarActivity).text = "No collar paired"
         showActivitySymbol(null)
-        showWaiting(true, "No collar linked yet", "Pair it in the pet profile (top right)")
+        showWaiting(true, "No collar paired yet", "Pair it in the pet profile (top right)")
         textMotion.text = ""
         for (id in listOf(R.id.textMinutesResting, R.id.textMinutesWalking, R.id.textMinutesRunning)) {
             findViewById<TextView>(id).text = "-- min"
@@ -413,7 +413,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
     }
 
     private fun showOnline() {
-        if (collarId == null) return   // "No collar linked" stays
+        if (collarId == null) return   // "No collar paired" stays
         if (lastReadingTime == 0L) {
             textStatus.text = "Waiting for the collar"
             textStatus.setTextColor(getColor(R.color.text_secondary))

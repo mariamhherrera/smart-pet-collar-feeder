@@ -393,7 +393,7 @@ class HomeActivity : Activity() {
     private fun showCollarOnline() {
         val batteryRow = findViewById<View>(R.id.rowBatteryHome)
         if (collarId == null) {
-            textConnection.text = "No collar linked"
+            textConnection.text = "No collar paired"
             textConnection.setTextColor(getColor(R.color.text_secondary))
             batteryRow.visibility = View.GONE
             return
@@ -449,7 +449,7 @@ class HomeActivity : Activity() {
 
         if (collarId == null) {
             showCollarOnline()
-            showActivityPlain("No collar linked", "Pair it in the pet profile (top right)")
+            showActivityPlain("No collar paired", "Pair it in the pet profile (top right)")
         }
 
         // Greeting: last night's sleep (the collar saves it under this morning's date)
@@ -602,7 +602,7 @@ class HomeActivity : Activity() {
             "Activity now: $label. " + findViewById<TextView>(R.id.textActivityTime).text
     }
 
-    /** Activity card with no scene: "No collar linked" or "Measuring…". */
+    /** Activity card with no scene: "No collar paired" or "Measuring…". */
     private fun showActivityPlain(title: String, detail: String) {
         findViewById<View>(R.id.imageActivityScene).visibility = View.GONE
         findViewById<View>(R.id.imageActivityPet).visibility = View.GONE

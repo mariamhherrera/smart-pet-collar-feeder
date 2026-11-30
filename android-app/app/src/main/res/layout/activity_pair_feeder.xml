@@ -223,7 +223,7 @@
                         android:id="@+id/textFoundQuestion"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Link this feeder to your account?"
+                        android:text="Pair this feeder with your account?"
                         style="@style/Pt.Title" />
 
                     <TextView
@@ -266,7 +266,7 @@
             android:id="@+id/buttonPairMain"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:text="Link feeder"
+            android:text="Pair feeder"
             android:textSize="16sp"
             android:stateListAnimator="@null" />
 

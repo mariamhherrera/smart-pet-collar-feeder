@@ -92,7 +92,7 @@ class FeederLink(private val uid: String) {
                 }
                 val owner = s.child("owner").value as? String
                 if (owner != null && owner != uid) {
-                    onDone("This feeder is linked to another account. Unpair it there first.")
+                    onDone("This feeder is paired with another account. Unpair it there first.")
                     return
                 }
                 val changes = mapOf<String, Any?>(

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Goal ring shown in the widget picker preview (42 of 60 min). The real ring is drawn in PetWidgets. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="84dp"
+    android:height="84dp"
+    android:viewportWidth="84"
+    android:viewportHeight="84">
+    <path android:strokeColor="@color/goal_track" android:strokeWidth="10"
+        android:pathData="M42,5a37,37 0,1 1,0 74a37,37 0,1 1,0 -74z" />
+    <path android:strokeColor="@color/primary" android:strokeWidth="10" android:strokeLineCap="round"
+        android:pathData="M42,5a37,37 0,1 1,-35.19 48.43" />
+</vector>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small PetTracker widget. Android refreshes it every 30 min; the app refreshes it while open. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_small"
+    android:previewLayout="@layout/widget_small"
+    android:previewImage="@drawable/widget_preview_small"
+    android:description="@string/widget_small_description"
+    android:resizeMode="none"
+    android:widgetCategory="home_screen" />

@@ -82,6 +82,11 @@ class HomeActivity : Activity() {
     // Today's goal ring: the collar's totals for the days before today, for the streak (GoalStreak)
     private var goalDays: Map<String, Map<*, *>> = emptyMap()
     private var goalDaysLoaded = false
+    private var lastStreak: Int? = null               // for the widgets, once the earlier days are loaded
+
+    // Home-screen widgets: the Location box's words and look, as shown on Home
+    private var widgetPlace = "No GPS signal"
+    private var widgetPlaceLook = PetWidgets.PLACE_UNKNOWN
     private val goalDayIds = intArrayOf(R.id.goalDay0, R.id.goalDay1, R.id.goalDay2, R.id.goalDay3,
         R.id.goalDay4, R.id.goalDay5, R.id.goalDay6)
 
@@ -341,6 +346,7 @@ class HomeActivity : Activity() {
         if (next == null) {
             textNextMeal.text = "Not set"
             textNextPortion.text = "Set a schedule"
+            updateWidgets()
             return
         }
 
@@ -353,6 +359,7 @@ class HomeActivity : Activity() {
             then != null -> "$grams · then ${then.timeText}"
             else -> grams
         }
+        updateWidgets()
     }
 
     /** Feed now gives one meal: the same grams as the Per meal tile on the Feeder page. */
@@ -555,11 +562,13 @@ class HomeActivity : Activity() {
             SafeZone.Status.NO_GPS -> {
                 showLocationLook(LOOK_PLAIN, "No GPS signal")
                 note.text = "Try near a window"
+                widgetPlace = "No GPS signal"; widgetPlaceLook = PetWidgets.PLACE_UNKNOWN
             }
             SafeZone.Status.NO_HOME -> {
                 // COL-9.4: "Found" only when the collar really sent a position (same as the Collar page)
                 showLocationLook(LOOK_PLAIN, if (spot != null) "Found" else "No GPS signal")
                 note.text = if (spot != null) "Set home in Settings" else "Try near a window"
+                widgetPlace = if (spot != null) "Found" else "No GPS signal"; widgetPlaceLook = PetWidgets.PLACE_UNKNOWN
             }
             else -> {
                 val meters = SafeZone.distanceMeters(settings.homeLatitude!!, settings.homeLongitude!!,
@@ -567,6 +576,8 @@ class HomeActivity : Activity() {
                 outside = meters > settings.safeRadius
                 if (outside) showLocationLook(LOOK_AWAY, "Out exploring")
                 else showLocationLook(LOOK_HOME, "Home, safe")
+                widgetPlace = if (outside) "Out exploring" else "Home, safe"
+                widgetPlaceLook = if (outside) PetWidgets.PLACE_AWAY else PetWidgets.PLACE_HOME
                 note.text = SafeZone.formatDistance(meters) + " from home"
             }
         }
@@ -581,6 +592,7 @@ class HomeActivity : Activity() {
         val alertBox = findViewById<TextView>(R.id.textAlert)
         alertBox.text = alerts.joinToString("\n")
         alertBox.visibility = if (alerts.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+        updateWidgets()
     }
 
     /** Dog or cat pictures, from the Species in the pet profile. Redraws the Activity card if it changed. */
@@ -624,6 +636,7 @@ class HomeActivity : Activity() {
         val streakView = findViewById<TextView>(R.id.textGoalStreak)
         streakView.visibility = if (goalDaysLoaded) View.VISIBLE else View.INVISIBLE
         val streak = GoalStreak.streak(goalDays, GoalStreak.daysBefore(now, GoalStreak.DAYS_TO_LOAD), goal, minutes)
+        lastStreak = if (goalDaysLoaded) streak else null
         streakView.text = GoalStreak.streakText(streak)
         streakView.backgroundTintList = ColorStateList.valueOf(getColor(if (streak > 0) R.color.streak_bg else R.color.streak_new_bg))
         streakView.setTextColor(getColor(if (streak > 0) R.color.streak_text else R.color.text_secondary))
@@ -641,6 +654,7 @@ class HomeActivity : Activity() {
                 wigglePet()
             }
         }
+        updateWidgets()
     }
 
     /** The 7 day circles: teal = goal met, outline = today (not yet), grey = missed. */
@@ -727,6 +741,30 @@ class HomeActivity : Activity() {
         }
         findViewById<View>(R.id.cardActivity).contentDescription =
             "Activity now: $label. " + findViewById<TextView>(R.id.textActivityTime).text
+        updateWidgets()
+    }
+
+    /**
+     * Home-screen widgets: saves what Home shows right now (pet, activity, battery, goal, streak,
+     * location, next meal). PetWidgets redraws the widgets only when something changed.
+     */
+    private fun updateWidgets() {
+        val card = getSharedPreferences("activity_card", MODE_PRIVATE)
+        val pet = findViewById<TextView>(R.id.textPetName).text.toString()
+            .removePrefix("Hi, ").removeSuffix("!").takeIf { it.isNotBlank() && it != "Add your pet" }
+        PetWidgets.save(this, PetWidgets.Snapshot(
+            hasCollar = collarId != null,
+            pet = pet,
+            cat = petIsCat,
+            activity = lastActivity,
+            since = if (lastActivity != null && card.getString("activity", null) == lastActivity) card.getLong("since", 0L) else 0L,
+            battery = lastBattery,
+            minutes = activeMinutesToday,
+            streak = lastStreak,
+            place = widgetPlace,
+            placeLook = widgetPlaceLook,
+            nextMeal = findViewById<TextView>(R.id.textNextMeal).text.toString()
+        ))
     }
 
     /** Activity card with no scene: "No collar paired" or "Measuring…". */

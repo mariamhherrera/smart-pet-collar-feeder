@@ -70,7 +70,14 @@ class SettingsActivity : Activity() {
             showNextMealLimit()
         }
         findViewById<Button>(R.id.buttonMealLimitMinus).setOnClickListener {
-            if (mealLimit > 1) mealLimit--
+            // Not fewer than the meal times on the Feeder page, or it would read "3 of 2"
+            val mealTimes = com.example.pettracker.feeder.ScheduleStorage(this).meals.size
+            if (mealLimit - 1 < mealTimes) {
+                Toast.makeText(this, "You have $mealTimes meal times on the Feeder page. " +
+                        "Remove one there first.", Toast.LENGTH_LONG).show()
+            } else if (mealLimit > 1) {
+                mealLimit--
+            }
             showMealLimit()
         }
         findViewById<Button>(R.id.buttonMealLimitPlus).setOnClickListener {
@@ -174,7 +181,7 @@ class SettingsActivity : Activity() {
     private fun save(lowFoodGroup: RadioGroup, switchLessActive: Switch,
                      radiusGroup: RadioGroup, switchSafeZone: Switch) {
         val saved = findViewById<TextView>(R.id.textSettingsSaved)
-        // ABF-4.1: the food's calories are set on the Feeder page now (Food calories).
+        // ABF-4.1: the food's calories are set on the Feeder page now (Calorie content).
         settings.lowFoodPercent = when (lowFoodGroup.checkedRadioButtonId) {
             R.id.lowFood10 -> 10
             R.id.lowFood30 -> 30

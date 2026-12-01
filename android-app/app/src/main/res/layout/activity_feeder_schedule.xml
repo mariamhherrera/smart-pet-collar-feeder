@@ -318,13 +318,13 @@
                 android:layout_marginTop="8dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:contentDescription="Food calories, tap to edit">
+                android:contentDescription="Calorie content, tap to edit">
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Food calories"
+                    android:text="Calorie content"
                     style="@style/Pt.Label" />
 
                 <TextView
@@ -508,6 +508,18 @@
                         android:textSize="15sp"
                         android:layout_marginStart="8dp" />
                 </LinearLayout>
+
+                <!-- Shown until the calorie content is added: the grams are calculated from it -->
+                <TextView
+                    android:id="@+id/textGramsNeedCalories"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Add the calorie content above first. The grams per meal are calculated from it."
+                    style="@style/Pt.Body"
+                    android:textColor="@color/accent_dark"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
 
                 <Button
                     android:id="@+id/addMealButton"

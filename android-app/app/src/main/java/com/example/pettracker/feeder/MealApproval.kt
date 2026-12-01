@@ -89,9 +89,12 @@ object MealApproval {
                        vetGramsPerDay: Int?): List<MealPlan.Meal>? {
         if (meals.isEmpty() || mealsPerDay < 1) return null
         val first = MealPlan.sorted(meals).first().grams
+        // Never shared by fewer than the meal times on the list, or 3 meals of a half day = too much food
+        val shareBy = maxOf(mealsPerDay, meals.size)
+        val dayBefore = first * maxOf(oldMealsPerDay, meals.size)
         val each = when {
-            vetGramsPerDay != null -> perMealFromDaily(vetGramsPerDay, mealsPerDay)
-            oldMealsPerDay > 0 && oldMealsPerDay != mealsPerDay -> perMealFromDaily(first * oldMealsPerDay, mealsPerDay)
+            vetGramsPerDay != null -> perMealFromDaily(vetGramsPerDay, shareBy)
+            oldMealsPerDay > 0 && oldMealsPerDay != mealsPerDay -> perMealFromDaily(dayBefore, shareBy)
             else -> null
         } ?: return null
         if (meals.all { it.grams == each }) return null

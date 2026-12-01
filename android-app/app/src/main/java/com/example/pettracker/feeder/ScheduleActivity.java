@@ -330,7 +330,7 @@ public class ScheduleActivity extends Activity {
 
         // ABF-4.2: grams per meal = daily calories / kcal per gram (Settings) / meals per day (Settings)
         SettingsStorage settings = new SettingsStorage(this);
-        int mealsPerDay = settings.getMealLimit();
+        int mealsPerDay = shareBy();
         double kcalPerGram = settings.getKcalPerGram();
         Integer vetPerDay = settings.getVetGramsPerDay();
         // ABF-4.1: the food's calories, on the slim row under the tiles
@@ -355,7 +355,7 @@ public class ScheduleActivity extends Activity {
             return;
         }
 
-        // No food label yet: nothing to estimate, so ask for the amount
+        // No calorie content yet: nothing to calculate (no guessing), so ask for it
         if (kcal != null && kcalPerGram == FoodLabel.NOT_SET) {
             label.setText("Per meal");
             grams.setText("Set amount ›");
@@ -574,6 +574,12 @@ public class ScheduleActivity extends Activity {
 
     /** FD-1.3: + Add meal adds the picked time and grams to the list (not saved yet). */
     private void onAddMealClicked() {
+        // The grams come from the calorie content: ask for it first
+        if (needsCalorieContent()) {
+            Toast.makeText(this, "Add the calorie content first", Toast.LENGTH_SHORT).show();
+            showFoodLabelDialog();
+            return;
+        }
         // The box starts with the automatic grams (vet amount, else estimate), and the owner can change them
         Integer auto = autoPerMeal();
         Integer grams = MealPlan.gramsFromInput(mealGramsInput.getText().toString());
@@ -584,7 +590,7 @@ public class ScheduleActivity extends Activity {
             return;
         }
         MealPlan.Meal meal = new MealPlan.Meal(timePicker.getHour(), timePicker.getMinute(), grams);
-        MealPlan.AddResult result = MealPlan.add(meals, meal, new SettingsStorage(this).getMealLimit());
+        MealPlan.AddResult result = MealPlan.add(meals, meal, chosenMealLimit());
         if (result.getError() != null) {
             Toast.makeText(this, result.getError(), Toast.LENGTH_LONG).show();
             return;
@@ -606,14 +612,47 @@ public class ScheduleActivity extends Activity {
         PetProfile profile = uid == null ? null : new DatabaseHelper(this).getPetProfile(uid);
         SettingsStorage settings = new SettingsStorage(this);
         return MealApproval.autoPerMeal(DailyCalories.forProfile(profile), storage.getActivityChange(),
-                settings.getKcalPerGram(), settings.getMealLimit(), settings.getVetGramsPerDay());
+                settings.getKcalPerGram(), shareBy(), settings.getVetGramsPerDay());
     }
 
-    /** The grams box starts with the automatic amount (the owner can still type another one). */
+    /** The meals per day the owner picked in Settings (the lower one waiting for tomorrow, if any). */
+    private int chosenMealLimit() {
+        SettingsStorage settings = new SettingsStorage(this);
+        return settings.getNextMealLimit() > 0 ? settings.getNextMealLimit() : settings.getMealLimit();
+    }
+
+    /** What the day's food is shared by: the meals per day, never fewer than the meal times on the list. */
+    private int shareBy() {
+        return Math.max(chosenMealLimit(), meals.size());
+    }
+
+    /** True while the grams can't be calculated yet: no calorie content and no vet amount. */
+    private boolean needsCalorieContent() {
+        SettingsStorage settings = new SettingsStorage(this);
+        return settings.getKcalPerGram() == FoodLabel.NOT_SET && settings.getVetGramsPerDay() == null;
+    }
+
+    /**
+     * The grams box starts with the automatic amount (the owner can still type another one).
+     * Before the calorie content is added, the box is locked and says to add it first:
+     * the grams per meal are calculated from it, so the owner shouldn't guess them.
+     */
     private void showGramsBox() {
+        boolean locked = needsCalorieContent();
+        findViewById(R.id.textGramsNeedCalories).setVisibility(locked ? View.VISIBLE : View.GONE);
+        mealGramsInput.setFocusable(!locked);
+        mealGramsInput.setFocusableInTouchMode(!locked);
+        mealGramsInput.setCursorVisible(!locked);
+        mealGramsInput.setAlpha(locked ? 0.5f : 1f);
+        mealGramsInput.setOnClickListener(locked ? v -> showFoodLabelDialog() : null);
+        if (locked) {
+            mealGramsInput.setText("");
+            mealGramsInput.setHint("--");
+            mealGramsInput.setError(null);
+            return;
+        }
+        mealGramsInput.setHint("g");
         Integer auto = autoPerMeal();
-        mealGramsInput.setEnabled(true);
-        mealGramsInput.setAlpha(1f);
         if (auto != null) {
             mealGramsInput.setText(String.valueOf(auto));
             mealGramsInput.setError(null);
@@ -626,7 +665,7 @@ public class ScheduleActivity extends Activity {
      */
     private void followSettings() {
         SettingsStorage settings = new SettingsStorage(this);
-        int mealsPerDay = settings.getMealLimit();
+        int mealsPerDay = chosenMealLimit();
         List<MealPlan.Meal> updated = MealApproval.followSettings(meals, storage.getMealsPerDayUsed(),
                 mealsPerDay, settings.getVetGramsPerDay());
         if (updated != null) {
@@ -646,7 +685,8 @@ public class ScheduleActivity extends Activity {
         SettingsStorage settings = new SettingsStorage(this);
         List<MealPlan.Meal> shared = MealApproval.reshare(newMeals, previousPerDay,
                 DailyCalories.forProfile(profile), storage.getActivityChange(),
-                settings.getKcalPerGram(), settings.getVetGramsPerDay(), settings.getMealLimit());
+                settings.getKcalPerGram(), settings.getVetGramsPerDay(),
+                Math.max(chosenMealLimit(), newMeals.size()));
         if (!shared.isEmpty()) mealGramsInput.setText(String.valueOf(shared.get(0).getGrams()));
         return new ArrayList<>(shared);
     }
@@ -692,7 +732,7 @@ public class ScheduleActivity extends Activity {
             currentScheduleText.setGravity(android.view.Gravity.CENTER);
             currentScheduleText.setTextColor(getColor(R.color.text_muted));
         } else {
-            String count = MealPlan.countText(meals.size(), new SettingsStorage(this).getMealLimit());
+            String count = MealPlan.countText(meals.size(), chosenMealLimit());
             String perDay = MealPlan.gramsPerDay(meals) + " g a day";   // ABF-4
             currentScheduleText.setText(saved ? count + " · " + perDay : count + " · " + perDay + " · not saved yet");
             currentScheduleText.setGravity(android.view.Gravity.START);
@@ -717,9 +757,9 @@ public class ScheduleActivity extends Activity {
         // The same grams per meal as the Per meal tile (activity + SIM-1.3 fix), for every meal
         SettingsStorage settings = new SettingsStorage(this);
         Integer perMeal = MealApproval.estimatedPerMeal(DailyCalories.forProfile(profile),
-                storage.getActivityChange(), settings.getKcalPerGram(), settings.getMealLimit());
+                storage.getActivityChange(), settings.getKcalPerGram(), shareBy());
         // Per meal from the meals per day in Settings, times the meals on the list (compared with what they give now)
-        return perMeal == null ? null : perMeal * (meals.isEmpty() ? settings.getMealLimit() : meals.size());
+        return perMeal == null ? null : perMeal * (meals.isEmpty() ? shareBy() : meals.size());
     }
 
     /** ABF-2.1: shows the suggested amount next to the current one (hidden when nothing to ask). */
@@ -773,7 +813,7 @@ public class ScheduleActivity extends Activity {
         String message = "Grams of food per day. The app uses it instead of its estimate, "
                 + "shared between your meals.";
         if (settings.getKcalPerGram() == FoodLabel.NOT_SET && current == null) {
-            message += " Or add the Food calories to get the app's estimate.";
+            message += " Or add the calorie content to get the app's estimate.";
         }
         ((TextView) view.findViewById(R.id.dialogMessage)).setText(message);
         EditText input = view.findViewById(R.id.dialogInput);
@@ -806,7 +846,7 @@ public class ScheduleActivity extends Activity {
                 return;
             }
             // Shared by the meals per day from Settings, like the Per meal tile
-            int mealsPerDay = settings.getMealLimit();
+            int mealsPerDay = shareBy();
             if (MealApproval.perMealFromDaily(perDay, mealsPerDay) == null) {
                 error.setText("That doesn't fit " + mealsPerDay + " meals a day (" + MealPlan.MIN_MEAL_G
                         + " to " + MealPlan.MAX_MEAL_G + " g each). Change the meals per day in Settings first.");
@@ -832,7 +872,7 @@ public class ScheduleActivity extends Activity {
     }
 
     /**
-     * ABF-4.1: Food calories. The owner types the number printed on the bag and picks its unit
+     * ABF-4.1: Calorie content. The owner types the number printed on the bag and picks its unit
      * (kcal/kg, kcal/100 g or kcal/g). No math: the app turns it into kcal per gram.
      */
     private void showFoodLabelDialog() {
@@ -868,6 +908,7 @@ public class ScheduleActivity extends Activity {
             settings.setFoodUnit(picked.name());
             saveSettingsOnline(settings);
             showMeals();          // tiles, suggestion and Feed now use the new value
+            showGramsBox();       // the grams box fills in with the calculated grams per meal
             dialog.dismiss();
         });
         dialog.show();
@@ -924,7 +965,7 @@ public class ScheduleActivity extends Activity {
     /** Saves the meals on the phone and in Firebase, or sends them by Bluetooth as a backup. */
     private void saveMeals(List<MealPlan.Meal> toSave) {
         storage.saveMeals(toSave);
-        storage.setMealsPerDayUsed(new SettingsStorage(this).getMealLimit());   // to follow a change in Settings
+        storage.setMealsPerDayUsed(chosenMealLimit());   // to follow a change in Settings
         showMeals();
 
         String uid = FirebaseAuth.getInstance().getUid();
@@ -1002,7 +1043,7 @@ public class ScheduleActivity extends Activity {
         SettingsStorage settings = new SettingsStorage(this);
         return MealApproval.feedNowGrams(DailyCalories.forProfile(profile), storage.getActivityChange(),
                 settings.getKcalPerGram(),
-                meals, settings.getMealLimit(), settings.getVetGramsPerDay());
+                meals, shareBy(), settings.getVetGramsPerDay());
     }
 
     private void onFeedNowClicked() {

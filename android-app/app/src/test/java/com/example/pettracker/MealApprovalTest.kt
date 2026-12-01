@@ -182,4 +182,13 @@ class MealApprovalTest {
         // Would be under 10 g a meal: nothing changes
         assertNull(MealApproval.followSettings(two, 2, 6, 30))
     }
+
+    @Test
+    fun followSettings_neverSharesByFewerThanTheMealTimes() {
+        val three = listOf(Meal(8, 0, 47), Meal(13, 0, 47), Meal(19, 0, 47))
+        // 3 a day -> 2 a day with 3 meal times still on the list: not 70 g x 3 (too much food)
+        assertNull(MealApproval.followSettings(three, 3, 2, null))
+        // Vet amount: shared by the 3 meal times, not by 2
+        assertEquals(three.map { it.copy(grams = 50) }, MealApproval.followSettings(three, 3, 2, 150))
+    }
 }

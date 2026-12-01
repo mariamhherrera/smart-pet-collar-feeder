@@ -199,17 +199,18 @@ class PetCloudRepository @JvmOverloads constructor(uid: String, private val coll
     /** UI-6.1: Loads the meals of one day, using the "time" saved with each feeding. */
     fun loadFeedingsBetween(dayStart: Long, dayEnd: Long,
                             onValue: (List<Map<String, Any>>) -> Unit, onError: (String) -> Unit) {
+        // get() asks the server first: a single-value listener can answer from the phone's cache,
+        // which may miss today's newest meals (then lowering the limit thought 0 meals were given)
         userRoot.child("feeder").child("feedings").orderByChild("time")
             .startAt(dayStart.toDouble()).endAt(dayEnd.toDouble())
-            .addListenerForSingleValueEvent(object : ValueEventListener {
-                override fun onDataChange(snapshot: DataSnapshot) {
-                    onValue(snapshot.children.mapNotNull {
-                        @Suppress("UNCHECKED_CAST")
-                        it.value as? Map<String, Any>
-                    })
-                }
-                override fun onCancelled(error: DatabaseError) { onError(error.message) }
-            })
+            .get()
+            .addOnSuccessListener { snapshot ->
+                onValue(snapshot.children.mapNotNull {
+                    @Suppress("UNCHECKED_CAST")
+                    it.value as? Map<String, Any>
+                })
+            }
+            .addOnFailureListener { error -> onError(error.message ?: "Could not load the meals") }
     }
 
     fun removeReadingsListener(count: Int, listener: ValueEventListener) {

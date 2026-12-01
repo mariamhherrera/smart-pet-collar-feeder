@@ -19,6 +19,9 @@ public class ScheduleStorage {
     // ABF-3: this week's activity change, worked out on the Feeder page, so Home uses the same amount
     private static final String KEY_ACTIVITY_CHANGE = "activityChange";
 
+    // The meals per day (Settings) the meal grams were shared by, to follow a change in Settings
+    private static final String KEY_MEALS_PER_DAY_USED = "mealsPerDayUsed";
+
     private final SharedPreferences prefs;
 
     public ScheduleStorage(Context context) {
@@ -51,6 +54,15 @@ public class ScheduleStorage {
 
     public void setActivityChange(double change) {
         prefs.edit().putFloat(KEY_ACTIVITY_CHANGE, (float) change).apply();
+    }
+
+    /** The meals per day (Settings) the saved grams were shared by. 0 = not known yet. */
+    public int getMealsPerDayUsed() {
+        return prefs.getInt(KEY_MEALS_PER_DAY_USED, 0);
+    }
+
+    public void setMealsPerDayUsed(int mealsPerDay) {
+        prefs.edit().putInt(KEY_MEALS_PER_DAY_USED, mealsPerDay).apply();
     }
 
     /** True if at least one meal is saved. */

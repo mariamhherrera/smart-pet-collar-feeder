@@ -180,7 +180,8 @@ public class ScheduleActivity extends Activity {
         showPairing();   // COM-7
         showMeals();     // FD-1.3: the next meal may have changed since the page was opened
         // UI-8.3: same meal limit as the feeder and the other pages (from Firebase)
-        com.example.pettracker.MealLimitSync.pull(this, () -> { showMeals(); return Unit.INSTANCE; });
+        com.example.pettracker.MealLimitSync.pull(this, () -> { followSettings(); showMeals(); return Unit.INSTANCE; });
+        followSettings();         // meals per day or the vet amount may have changed in Settings
         ticker.post(tick);
         // COM-3.3: once on Wi-Fi, the feeder writes its food level to Firebase every 30 s
         String uid = FirebaseAuth.getInstance().getUid();
@@ -327,10 +328,9 @@ public class ScheduleActivity extends Activity {
                 change.isEmpty() || kcal == null ? "Calories a day" : "Calories a day · " + change);
         if (feedNowAmountText != null) feedNowAmountText.setText(MealApproval.feedNowText(feedNowGrams()));
 
-        // ABF-4.2: grams per meal = daily calories / kcal per gram (Settings) / meals per day
-        // (the meals on the schedule, or the meal limit from Settings while there are none)
+        // ABF-4.2: grams per meal = daily calories / kcal per gram (Settings) / meals per day (Settings)
         SettingsStorage settings = new SettingsStorage(this);
-        int mealsPerDay = meals.isEmpty() ? settings.getMealLimit() : meals.size();
+        int mealsPerDay = settings.getMealLimit();
         double kcalPerGram = settings.getKcalPerGram();
         Integer vetPerDay = settings.getVetGramsPerDay();
         // ABF-4.1: the food's calories, on the slim row under the tiles
@@ -574,7 +574,9 @@ public class ScheduleActivity extends Activity {
 
     /** FD-1.3: + Add meal adds the picked time and grams to the list (not saved yet). */
     private void onAddMealClicked() {
-        Integer grams = MealPlan.gramsFromInput(mealGramsInput.getText().toString());
+        // The grams are automatic when the vet amount or the estimate is known (the box is locked then)
+        Integer auto = autoPerMeal();
+        Integer grams = auto != null ? auto : MealPlan.gramsFromInput(mealGramsInput.getText().toString());
         if (grams == null) {
             mealGramsInput.setError("Enter the grams for this meal (10 to 500)");
             mealGramsInput.requestFocus();
@@ -594,13 +596,53 @@ public class ScheduleActivity extends Activity {
      * After adding or removing a meal time: the same food for the day, shared between all the
      * meals (vet amount, else the app's estimate, else the total from before). Not saved yet.
      */
+    /** The grams every meal gets automatically (vet amount, else estimate), or null: then the owner types them. */
+    private Integer autoPerMeal() {
+        String uid = FirebaseAuth.getInstance().getUid();
+        PetProfile profile = uid == null ? null : new DatabaseHelper(this).getPetProfile(uid);
+        SettingsStorage settings = new SettingsStorage(this);
+        return MealApproval.autoPerMeal(DailyCalories.forProfile(profile), storage.getActivityChange(),
+                settings.getKcalPerGram(), settings.getMealLimit(), settings.getVetGramsPerDay());
+    }
+
+    /** The grams box: locked with the automatic amount, or open to type when there is none. */
+    private void showGramsBox() {
+        Integer auto = autoPerMeal();
+        mealGramsInput.setEnabled(auto == null);
+        mealGramsInput.setAlpha(auto == null ? 1f : 0.6f);
+        if (auto != null) {
+            mealGramsInput.setText(String.valueOf(auto));
+            mealGramsInput.setError(null);
+        }
+    }
+
+    /**
+     * Settings changed (meals per day, or the vet amount): the saved meals follow it, are saved,
+     * and the feeder gets them. Runs when the page opens and when the limit comes from Firebase.
+     */
+    private void followSettings() {
+        SettingsStorage settings = new SettingsStorage(this);
+        int mealsPerDay = settings.getMealLimit();
+        List<MealPlan.Meal> updated = MealApproval.followSettings(meals, storage.getMealsPerDayUsed(),
+                mealsPerDay, settings.getVetGramsPerDay());
+        if (updated != null) {
+            meals = new ArrayList<>(updated);
+            saveMeals(meals);
+            Toast.makeText(this, "Meals updated: " + updated.get(0).getGrams() + " g each ("
+                    + mealsPerDay + (mealsPerDay == 1 ? " meal" : " meals") + " a day)", Toast.LENGTH_LONG).show();
+        } else {
+            storage.setMealsPerDayUsed(mealsPerDay);
+        }
+        showGramsBox();
+    }
+
     private ArrayList<MealPlan.Meal> reshare(List<MealPlan.Meal> newMeals, int previousPerDay) {
         String uid = FirebaseAuth.getInstance().getUid();
         PetProfile profile = uid == null ? null : new DatabaseHelper(this).getPetProfile(uid);
         SettingsStorage settings = new SettingsStorage(this);
         List<MealPlan.Meal> shared = MealApproval.reshare(newMeals, previousPerDay,
                 DailyCalories.forProfile(profile), storage.getActivityChange(),
-                settings.getKcalPerGram(), settings.getVetGramsPerDay());
+                settings.getKcalPerGram(), settings.getVetGramsPerDay(), settings.getMealLimit());
         if (!shared.isEmpty()) mealGramsInput.setText(String.valueOf(shared.get(0).getGrams()));
         return new ArrayList<>(shared);
     }
@@ -670,10 +712,10 @@ public class ScheduleActivity extends Activity {
         PetProfile profile = uid == null ? null : new DatabaseHelper(this).getPetProfile(uid);
         // The same grams per meal as the Per meal tile (activity + SIM-1.3 fix), for every meal
         SettingsStorage settings = new SettingsStorage(this);
-        int mealsPerDay = meals.isEmpty() ? settings.getMealLimit() : meals.size();
         Integer perMeal = MealApproval.estimatedPerMeal(DailyCalories.forProfile(profile),
-                storage.getActivityChange(), settings.getKcalPerGram(), mealsPerDay);
-        return perMeal == null ? null : perMeal * mealsPerDay;
+                storage.getActivityChange(), settings.getKcalPerGram(), settings.getMealLimit());
+        // Per meal from the meals per day in Settings, times the meals on the list (compared with what they give now)
+        return perMeal == null ? null : perMeal * (meals.isEmpty() ? settings.getMealLimit() : meals.size());
     }
 
     /** ABF-2.1: shows the suggested amount next to the current one (hidden when nothing to ask). */
@@ -759,13 +801,16 @@ public class ScheduleActivity extends Activity {
                 error.setVisibility(View.VISIBLE);
                 return;
             }
-            List<MealPlan.Meal> shared = meals.isEmpty() ? null : MealPlan.shareDaily(meals, perDay);
-            if (!meals.isEmpty() && shared == null) {
-                error.setText("That doesn't fit " + meals.size() + " meals (" + MealPlan.MIN_MEAL_G
-                        + " to " + MealPlan.MAX_MEAL_G + " g each). Change the number of meals first.");
+            // Shared by the meals per day from Settings, like the Per meal tile
+            int mealsPerDay = settings.getMealLimit();
+            if (MealApproval.perMealFromDaily(perDay, mealsPerDay) == null) {
+                error.setText("That doesn't fit " + mealsPerDay + " meals a day (" + MealPlan.MIN_MEAL_G
+                        + " to " + MealPlan.MAX_MEAL_G + " g each). Change the meals per day in Settings first.");
                 error.setVisibility(View.VISIBLE);
                 return;
             }
+            List<MealPlan.Meal> shared = meals.isEmpty() ? null
+                    : MealApproval.followSettings(meals, 0, mealsPerDay, perDay);
             settings.setVetGramsPerDay(perDay);
             saveSettingsOnline(settings);
             if (shared != null) {
@@ -775,6 +820,7 @@ public class ScheduleActivity extends Activity {
             } else {
                 showMeals();
             }
+            showGramsBox();                               // the grams box now shows the vet's share
             Toast.makeText(this, "Vet amount saved: " + perDay + " g a day", Toast.LENGTH_SHORT).show();
             dialog.dismiss();
         });
@@ -874,6 +920,7 @@ public class ScheduleActivity extends Activity {
     /** Saves the meals on the phone and in Firebase, or sends them by Bluetooth as a backup. */
     private void saveMeals(List<MealPlan.Meal> toSave) {
         storage.saveMeals(toSave);
+        storage.setMealsPerDayUsed(new SettingsStorage(this).getMealLimit());   // to follow a change in Settings
         showMeals();
 
         String uid = FirebaseAuth.getInstance().getUid();

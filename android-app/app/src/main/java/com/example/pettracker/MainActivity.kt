@@ -40,6 +40,7 @@ class MainActivity : Activity() {
         }
 
         setContentView(R.layout.activity_main)
+        Splash.fadeOut(this)   // Android 12+: the paw splash grows and fades into the login page
 
         val editEmail = findViewById<EditText>(R.id.editLoginEmail)
         val editPassword = findViewById<EditText>(R.id.editLoginPassword)

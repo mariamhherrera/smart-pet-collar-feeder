@@ -76,4 +76,8 @@
     <color name="frost_shine">#66FFFFFF</color>
     <color name="nav_pill">#1E2B29</color>
     <color name="nav_icon">#A9B6B3</color>
+
+    <!-- Splash screen (values-v31/themes.xml): same teal in light and dark mode -->
+    <color name="splash_background">#0F766E</color>
+    <color name="splash_icon_circle">#14B8A6</color>
 </resources>

@@ -95,7 +95,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
             try {
                 startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri))
             } catch (e: android.content.ActivityNotFoundException) {
-                android.widget.Toast.makeText(this, "No maps app on this phone", android.widget.Toast.LENGTH_SHORT).show()
+                PetMessage.show(this, "No maps app on this phone")
             }
         }
 
@@ -108,8 +108,7 @@ class CollarActivity : Activity(), BluetoothSppClient.Listener {
             cloud.sendFindMyPet(start) { error ->
                 if (error != null) runOnUiThread {
                     showFinding(false)
-                    android.widget.Toast.makeText(this, "Could not reach the collar: $error",
-                        android.widget.Toast.LENGTH_LONG).show()
+                    PetMessage.show(this, "Could not reach the collar: $error", true)
                 }
             }
         }

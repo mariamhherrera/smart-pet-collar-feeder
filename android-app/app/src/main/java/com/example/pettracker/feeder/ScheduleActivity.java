@@ -159,14 +159,12 @@ public class ScheduleActivity extends Activity {
                 }
                 if (reply instanceof FeederReply.Fed) feederMealsToday = ((FeederReply.Fed) reply).getFeedsToday();
                 if (reply instanceof FeederReply.ScheduledFed) feederMealsToday = ((FeederReply.ScheduledFed) reply).getFeedsToday();
-                Toast.makeText(ScheduleActivity.this, FeederMessage.screenText(reply),
-                        Toast.LENGTH_SHORT).show();
+                com.example.pettracker.PetMessage.show(ScheduleActivity.this, FeederMessage.screenText(reply), false);
             }
 
             @Override
             public void onSendFailed() {
-                Toast.makeText(ScheduleActivity.this, "Could not reach the feeder",
-                        Toast.LENGTH_SHORT).show();
+                com.example.pettracker.PetMessage.show(ScheduleActivity.this, "Could not reach the feeder", false);
             }
         });
 
@@ -242,7 +240,7 @@ public class ScheduleActivity extends Activity {
     /** FD-4.3: "Check food level" asks the feeder over Bluetooth. */
     private void onCheckFoodClicked() {
         if (!feeder.isConnected()) {
-            Toast.makeText(this, "On Wi-Fi the feeder sends its food level by itself every 30 seconds. This button is for the Bluetooth backup.", Toast.LENGTH_LONG).show();
+            com.example.pettracker.PetMessage.show(this, "On Wi-Fi the feeder sends its food level by itself every 30 seconds. This button is for the Bluetooth backup.", true);
             return;
         }
         ((TextView) findViewById(R.id.textFoodLevelNote)).setText("Checking…");
@@ -256,7 +254,7 @@ public class ScheduleActivity extends Activity {
         if (alert) {
             String uid = FirebaseAuth.getInstance().getUid();
             if (uid != null) new PetCloudRepository(uid).addAlert("low_food", FoodLevel.alertText(percent));
-            Toast.makeText(this, FoodLevel.alertText(percent), Toast.LENGTH_LONG).show();
+            com.example.pettracker.PetMessage.show(this, FoodLevel.alertText(percent), true);
         }
         showFoodLevel();
     }
@@ -484,10 +482,10 @@ public class ScheduleActivity extends Activity {
                     return Unit.INSTANCE;
                 }
             }
-            Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+            com.example.pettracker.PetMessage.show(this, error, true);
         } else {
             if (currentDialog != null) currentDialog.dismiss();
-            Toast.makeText(this, pairedFeederId == null ? "Feeder paired!" : "Feeder unpaired", Toast.LENGTH_SHORT).show();
+            com.example.pettracker.PetMessage.show(this, pairedFeederId == null ? "Feeder paired!" : "Feeder unpaired", false);
         }
         showPairing();
         return Unit.INSTANCE;
@@ -588,7 +586,7 @@ public class ScheduleActivity extends Activity {
         MealPlan.Meal meal = new MealPlan.Meal(timePicker.getHour(), timePicker.getMinute(), grams);
         MealPlan.AddResult result = MealPlan.add(meals, meal, new SettingsStorage(this).getMealLimit());
         if (result.getError() != null) {
-            Toast.makeText(this, result.getError(), Toast.LENGTH_LONG).show();
+            com.example.pettracker.PetMessage.show(this, result.getError(), true);
             return;
         }
         meals = reshare(result.getMeals(), MealPlan.gramsPerDay(meals));
@@ -631,8 +629,8 @@ public class ScheduleActivity extends Activity {
         if (updated != null) {
             meals = new ArrayList<>(updated);
             saveMeals(meals);
-            Toast.makeText(this, "Meals updated: " + updated.get(0).getGrams() + " g each ("
-                    + mealsPerDay + (mealsPerDay == 1 ? " meal" : " meals") + " a day)", Toast.LENGTH_LONG).show();
+            com.example.pettracker.PetMessage.show(this, "Meals updated: " + updated.get(0).getGrams() + " g each ("
+                    + mealsPerDay + (mealsPerDay == 1 ? " meal" : " meals") + " a day)", true);
         } else {
             storage.setMealsPerDayUsed(mealsPerDay);
         }
@@ -744,13 +742,13 @@ public class ScheduleActivity extends Activity {
         Integer suggested = suggestedGramsPerDay();
         List<MealPlan.Meal> approved = suggested == null ? null : MealApproval.approve(meals, suggested);
         if (approved == null) {
-            Toast.makeText(this, "This amount can't be shared between the meals", Toast.LENGTH_LONG).show();
+            com.example.pettracker.PetMessage.show(this, "This amount can't be shared between the meals", true);
             return;
         }
         meals = new ArrayList<>(approved);
         mealGramsInput.setText(String.valueOf(approved.get(0).getGrams()));
         saveMeals(meals);
-        Toast.makeText(this, "Approved: " + suggested + " g a day", Toast.LENGTH_SHORT).show();
+        com.example.pettracker.PetMessage.show(this, "Approved: " + suggested + " g a day", false);
     }
 
     /** ABF-2.1: Keep current hides this suggestion. A new, different one will be asked again. */
@@ -792,7 +790,7 @@ public class ScheduleActivity extends Activity {
                 settings.setVetGramsPerDay(null);
                 saveSettingsOnline(settings);
                 showMeals();
-                Toast.makeText(this, "Using the app's estimate", Toast.LENGTH_SHORT).show();
+                com.example.pettracker.PetMessage.show(this, "Using the app's estimate", false);
             }
             dialog.dismiss();
         });
@@ -824,7 +822,7 @@ public class ScheduleActivity extends Activity {
                 showMeals();
             }
             showGramsBox();                               // the grams box now shows the vet's share
-            Toast.makeText(this, "Vet amount saved: " + perDay + " g a day", Toast.LENGTH_SHORT).show();
+            com.example.pettracker.PetMessage.show(this, "Vet amount saved: " + perDay + " g a day", false);
             dialog.dismiss();
         });
         dialog.show();
@@ -931,9 +929,9 @@ public class ScheduleActivity extends Activity {
             bluetoothScheduleBackupRequired = true;
             if (feeder.isConnected()) {
                 sendTimeAndSchedule();
-                Toast.makeText(this, "Firebase sign-in unavailable; schedule sent by Bluetooth backup", Toast.LENGTH_LONG).show();
+                com.example.pettracker.PetMessage.show(this, "Firebase sign-in unavailable; schedule sent by Bluetooth backup", true);
             } else {
-                Toast.makeText(this, "Schedule saved locally, but Firebase is not signed in", Toast.LENGTH_LONG).show();
+                com.example.pettracker.PetMessage.show(this, "Schedule saved locally, but Firebase is not signed in", true);
             }
             return;
         }
@@ -942,14 +940,14 @@ public class ScheduleActivity extends Activity {
             runOnUiThread(() -> {
                 if (error == null) {
                     bluetoothScheduleBackupRequired = false;
-                    Toast.makeText(this, "Schedule saved to Firebase", Toast.LENGTH_SHORT).show();
+                    com.example.pettracker.PetMessage.show(this, "Schedule saved to Firebase", false);
                 } else {
                     bluetoothScheduleBackupRequired = true;
                     if (feeder.isConnected()) {
                         sendTimeAndSchedule();
-                        Toast.makeText(this, "Firebase unavailable; schedule sent by Bluetooth backup", Toast.LENGTH_LONG).show();
+                        com.example.pettracker.PetMessage.show(this, "Firebase unavailable; schedule sent by Bluetooth backup", true);
                     } else {
-                        Toast.makeText(this, "Schedule saved locally; Firebase error: " + error, Toast.LENGTH_LONG).show();
+                        com.example.pettracker.PetMessage.show(this, "Schedule saved locally; Firebase error: " + error, true);
                     }
                 }
             });
@@ -1007,7 +1005,7 @@ public class ScheduleActivity extends Activity {
     private void onFeedNowClicked() {
         // ABF-4: there must be an amount first
         if (feedNowGrams() == null) {
-            Toast.makeText(this, "Tap Per meal to set the amount first", Toast.LENGTH_LONG).show();
+            com.example.pettracker.PetMessage.show(this, "Tap Per meal to set the amount first", true);
             buzzError();
             return;
         }
@@ -1033,8 +1031,8 @@ public class ScheduleActivity extends Activity {
 
     private void checkLimitThenConfirm(int mealsToday, int limit) {
         if (!MealLimit.canFeed(mealsToday, limit)) {
-            Toast.makeText(this, "Daily limit reached (" + mealsToday + " of " + limit
-                    + " meals). You can change it in Settings.", Toast.LENGTH_LONG).show();
+            com.example.pettracker.PetMessage.show(this, "Daily limit reached (" + mealsToday + " of " + limit
+                    + " meals). You can change it in Settings.", true);
             buzzError();
             return;
         }
@@ -1052,14 +1050,14 @@ public class ScheduleActivity extends Activity {
                                 if (error != null) {
                                     if (feeder.isConnected()) {
                                         feeder.send(FeederMessage.feedCommand(grams));
-                                        Toast.makeText(this, "Firebase unavailable; Feed Now sent by Bluetooth backup", Toast.LENGTH_LONG).show();
+                                        com.example.pettracker.PetMessage.show(this, "Firebase unavailable; Feed Now sent by Bluetooth backup", true);
                                         buzzSuccess();
                                     } else {
-                                        Toast.makeText(this, "Firebase feeding record failed: " + error, Toast.LENGTH_LONG).show();
+                                        com.example.pettracker.PetMessage.show(this, "Firebase feeding record failed: " + error, true);
                                         buzzError();
                                     }
                                 } else {
-                                    Toast.makeText(this, "Feed Now command saved to Firebase", Toast.LENGTH_SHORT).show();
+                                    com.example.pettracker.PetMessage.show(this, "Feed Now command saved to Firebase", false);
                                     buzzSuccess();
                                 }
                             });
@@ -1070,7 +1068,7 @@ public class ScheduleActivity extends Activity {
                             feeder.send(FeederMessage.feedCommand(grams));
                             buzzSuccess();
                         } else {
-                            Toast.makeText(this, "Firebase is not signed in and feeder is not connected", Toast.LENGTH_SHORT).show();
+                            com.example.pettracker.PetMessage.show(this, "Firebase is not signed in and feeder is not connected", false);
                             buzzError();
                         }
                     }

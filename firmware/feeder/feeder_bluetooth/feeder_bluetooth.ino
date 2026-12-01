@@ -101,8 +101,12 @@ const int STEP_DELAY_MS = 4;      // swing speed (bigger = slower)
 // ABF-4: meals are given in grams. The plate opens in short bursts and the bowl is
 // weighed after each one, until the bowl has the target. Tune these with the scale.
 const int BURST_MS         = 300;   // plate open time per burst
-const int SMALL_BURST_MS   = 100;   // near the target, so we don't overshoot
-const int NEAR_TARGET_G    = 50;    // switch to small bursts when this close
+// Near the target: the plate only opens to 70 deg and closes right away. burst_test (Dec 1):
+// about 12 g per burst at 70 deg, while even a 100 ms burst fully open gave about 50 g,
+// so a 23 g meal came out as 50 g.
+const int SMALL_BURST_ANGLE = 70;
+const int NEAR_TARGET_G    = 100;   // switch to small bursts when this close (full bursts are big)
+const int BOWL_MOVED_DROP_G = 15;   // the bowl got lighter while pouring: lifted or moved, stop
 const int TARGET_SLACK_G   = 5;     // stop when the bowl is within 5 g of the target
 const int BURST_SETTLE_MS  = 400;   // wait for the kibble to land before weighing
 const int MAX_BURSTS       = 50;    // never more, even if the pet eats while we pour
@@ -171,6 +175,12 @@ void movePlate(int target) {
 void openPlateFor(int openMs) {
   movePlate(OPEN_ANGLE);
   delay(openMs);
+  movePlate(CLOSED_ANGLE);
+}
+
+// A small burst: the plate opens only partway (SMALL_BURST_ANGLE) and closes right away
+void smallBurst() {
+  movePlate(SMALL_BURST_ANGLE);
   movePlate(CLOSED_ANGLE);
 }
 
@@ -255,7 +265,8 @@ String tryToFeed(int targetGrams, bool useCooldown) {
 
    // SIM-2: no scale = we can't check the meal, so don't feed at all.
   // Nothing comes out and it doesn't count for the daily limit.
-  if (!bowlScale.is_ready()) {
+  // The HX711 is only "ready" for a moment 10 times a second, so wait up to 0.5 s for it
+  if (!bowlScale.wait_ready_timeout(500)) {
     lastDispensedGrams = 0;
     return "ERR NO SCALE";
   }
@@ -266,9 +277,16 @@ String tryToFeed(int targetGrams, bool useCooldown) {
   int emptyBursts = 0;
   for (int burst = 0; burst < MAX_BURSTS && givenG < targetGrams - TARGET_SLACK_G; burst++) {
     float leftG = targetGrams - givenG;
-    openPlateFor(leftG < NEAR_TARGET_G ? SMALL_BURST_MS : BURST_MS);
+    if (leftG < NEAR_TARGET_G) smallBurst();     // about 12 g
+    else openPlateFor(BURST_MS);
     delay(BURST_SETTLE_MS);
     float nowG = bowlScale.get_units(3) - beforeG;
+    // The bowl got lighter: it was lifted or moved, so the weight means nothing now.
+    // Stop, or the feeder keeps pouring onto the floor.
+    if (nowG < givenG - BOWL_MOVED_DROP_G) {
+      Serial.println("ABF-4: the bowl was moved while pouring, stopped");
+      break;
+    }
     if (nowG - givenG < 1.0) emptyBursts++;      // nothing came out this time
     else emptyBursts = 0;
     givenG = nowG;
@@ -546,7 +564,7 @@ void setup() {
 bowlScale.begin(HX711_DT_PIN, HX711_SCK_PIN);
 bowlScale.set_scale(SCALE_CAL_FACTOR);
 delay(500);
-if (bowlScale.is_ready()) {
+if (bowlScale.wait_ready_timeout(500)) {   // ready only a moment 10 times a second: wait for it
   bowlScale.tare(20); // average of 20 readings = 0 g with whatever is on now
   Serial.println("Bowl scale ready, tared");
 } else {

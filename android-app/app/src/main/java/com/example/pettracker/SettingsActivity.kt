@@ -10,6 +10,10 @@ import android.widget.RadioGroup
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import android.app.AlertDialog
+import com.example.pettracker.feeder.MealApproval
+import com.example.pettracker.feeder.MealPlan
+import com.example.pettracker.feeder.ScheduleStorage
 import com.google.firebase.auth.FirebaseAuth
 
 /**
@@ -70,14 +74,7 @@ class SettingsActivity : Activity() {
             showNextMealLimit()
         }
         findViewById<Button>(R.id.buttonMealLimitMinus).setOnClickListener {
-            // Not fewer than the meal times on the Feeder page, or it would read "3 of 2"
-            val mealTimes = com.example.pettracker.feeder.ScheduleStorage(this).meals.size
-            if (mealLimit - 1 < mealTimes) {
-                Toast.makeText(this, "You have $mealTimes meal times on the Feeder page. " +
-                        "Remove one there first.", Toast.LENGTH_LONG).show()
-            } else if (mealLimit > 1) {
-                mealLimit--
-            }
+            if (mealLimit > 1) mealLimit--
             showMealLimit()
         }
         findViewById<Button>(R.id.buttonMealLimitPlus).setOnClickListener {
@@ -195,6 +192,15 @@ class SettingsActivity : Activity() {
         }
         settings.safeZoneAlerts = switchSafeZone.isChecked
 
+        // Fewer meals a day than meal times on the Feeder page: ask which ones to remove first
+        val mealTimes = ScheduleStorage(this).meals
+        if (mealLimit < mealTimes.size) {
+            askWhichMealsToRemove(mealTimes, mealLimit) {
+                save(lowFoodGroup, switchLessActive, radiusGroup, switchSafeZone)
+            }
+            return
+        }
+
         saved.text = "Saving…"
         // UI-8.3: raising the meal limit works now; lowering it under today's meals starts tomorrow
         MealLimitSync.change(this, mealLimit) { plan ->
@@ -209,6 +215,43 @@ class SettingsActivity : Activity() {
                 }
             }
         }
+    }
+
+    /**
+     * More meal times on the Feeder page than the new meals per day (3 times, 2 a day): the owner
+     * picks which to remove. The day's food is shared again between the ones left, and the new
+     * schedule is saved for the feeder. Cancel keeps everything as it was (nothing is saved).
+     */
+    private fun askWhichMealsToRemove(meals: List<MealPlan.Meal>, mealsPerDay: Int, onDone: () -> Unit) {
+        val sorted = MealPlan.sorted(meals)
+        val toRemove = sorted.size - mealsPerDay
+        val checked = BooleanArray(sorted.size)
+        val labels = sorted.map { it.chipText }.toTypedArray()
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(if (toRemove == 1) "Pick 1 meal time to remove" else "Pick $toRemove meal times to remove")
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked -> checked[which] = isChecked }
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Remove", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (checked.count { it } != toRemove) {
+                    Toast.makeText(this, "Pick $toRemove to go to $mealsPerDay meals a day", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val kept = sorted.filterIndexed { i, _ -> !checked[i] }
+                // The same food for the day, shared between the meals left
+                val each = MealApproval.perMealFromDaily(MealPlan.gramsPerDay(sorted), kept.size)
+                val shared = if (each != null) kept.map { it.copy(grams = each) } else kept
+                val storage = ScheduleStorage(this)
+                storage.saveMeals(shared)
+                storage.mealsPerDayUsed = mealsPerDay
+                auth.currentUser?.uid?.let { uid -> PetCloudRepository(uid).saveSchedule(shared) { _, _ -> } }
+                dialog.dismiss()
+                onDone()
+            }
+        }
+        dialog.show()
     }
 
     private fun returnToLogin() {

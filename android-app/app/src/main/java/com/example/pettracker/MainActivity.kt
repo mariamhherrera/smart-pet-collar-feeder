@@ -152,6 +152,10 @@ class MainActivity : Activity() {
     }
 
     private fun openHome() {
+        // A different account than last time: empty this phone's copies of the other account's
+        // data (feeder, calorie content, meals...) and fill them from this account's Firebase data
+        auth.currentUser?.uid?.let { AccountData.useAccount(applicationContext, it) }
+
         // UI-8.3: refresh this phone's meal limit from Firebase (the one the feeder uses),
         // so Home's "meals today" uses it too. Home redraws the count with its next feeding update.
         MealLimitSync.pull(applicationContext) { }

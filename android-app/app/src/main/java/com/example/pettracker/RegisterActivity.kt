@@ -104,6 +104,9 @@ class RegisterActivity : Activity() {
      * Back or "Skip for now" lands on Home.
      */
     private fun openHome() {
+        // A new account: empty this phone's copies of the account used before on this phone
+        auth.currentUser?.uid?.let { AccountData.useAccount(applicationContext, it) }
+
 
         val home = Intent(
             this,

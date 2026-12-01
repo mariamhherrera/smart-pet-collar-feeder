@@ -119,8 +119,8 @@ object BottomNav {
         // Close the tab we were on (but never Home), so tabs don't pile up
         if (current != HOME) activity.finish()
 
-        // Switch instantly, like real tabs, instead of sliding
+        // Quick fade instead of sliding, so the tabs feel like one app (the bars stay still)
         @Suppress("DEPRECATION")
-        activity.overridePendingTransition(0, 0)
+        activity.overridePendingTransition(R.anim.tab_fade_in, R.anim.tab_hold)
     }
 }

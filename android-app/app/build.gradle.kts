@@ -42,6 +42,7 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
     implementation(libs.material)
+    implementation(libs.androidx.swiperefreshlayout)   // Home: pull down to refresh
 
     // Firebase Authentication
     implementation(platform("com.google.firebase:firebase-bom:34.4.0"))

@@ -4,7 +4,10 @@ import android.content.Context
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
+import android.widget.LinearLayout
 import android.widget.EditText
 import android.widget.RadioGroup
 import android.widget.Switch
@@ -226,30 +229,46 @@ class SettingsActivity : Activity() {
         val sorted = MealPlan.sorted(meals)
         val toRemove = sorted.size - mealsPerDay
         val checked = BooleanArray(sorted.size)
-        val labels = sorted.map { it.chipText }.toTypedArray()
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(if (toRemove == 1) "Pick 1 meal time to remove" else "Pick $toRemove meal times to remove")
-            .setMultiChoiceItems(labels, checked) { _, which, isChecked -> checked[which] = isChecked }
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Remove", null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                if (checked.count { it } != toRemove) {
-                    Toast.makeText(this, "Pick $toRemove to go to $mealsPerDay meals a day", Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
-                val kept = sorted.filterIndexed { i, _ -> !checked[i] }
-                // The same food for the day, shared between the meals left
-                val each = MealApproval.perMealFromDaily(MealPlan.gramsPerDay(sorted), kept.size)
-                val shared = if (each != null) kept.map { it.copy(grams = each) } else kept
-                val storage = ScheduleStorage(this)
-                storage.saveMeals(shared)
-                storage.mealsPerDayUsed = mealsPerDay
-                auth.currentUser?.uid?.let { uid -> PetCloudRepository(uid).saveSchedule(shared) { _, _ -> } }
-                dialog.dismiss()
-                onDone()
+        val view = layoutInflater.inflate(R.layout.dialog_remove_meals, null)
+        view.findViewById<TextView>(R.id.removeTitle).text =
+            if (toRemove == 1) "Pick 1 meal time to remove" else "Pick $toRemove meal times to remove"
+        val error = view.findViewById<TextView>(R.id.removeError)
+
+        // One row per meal time: tap to check it (teal border when checked)
+        val rows = view.findViewById<LinearLayout>(R.id.removeRows)
+        sorted.forEachIndexed { i, meal ->
+            val row = layoutInflater.inflate(R.layout.item_pick_meal, rows, false)
+            val box = row.findViewById<CheckBox>(R.id.pickCheck)
+            row.findViewById<TextView>(R.id.pickTime).text = meal.timeText
+            row.findViewById<TextView>(R.id.pickGrams).text = MealPlan.gramsText(meal.grams)
+            row.setOnClickListener {
+                checked[i] = !checked[i]
+                box.isChecked = checked[i]
+                row.isSelected = checked[i]
+                error.visibility = View.GONE
             }
+            rows.addView(row)
+        }
+
+        val dialog = AlertDialog.Builder(this).setView(view).create()
+        dialog.window?.setBackgroundDrawableResource(R.drawable.bg_dialog)
+        view.findViewById<Button>(R.id.removeCancel).setOnClickListener { dialog.dismiss() }
+        view.findViewById<Button>(R.id.removeConfirm).setOnClickListener {
+            if (checked.count { it } != toRemove) {
+                error.text = "Pick $toRemove to go to $mealsPerDay meals a day"
+                error.visibility = View.VISIBLE
+                return@setOnClickListener
+            }
+            val kept = sorted.filterIndexed { i, _ -> !checked[i] }
+            // The same food for the day, shared between the meals left
+            val each = MealApproval.perMealFromDaily(MealPlan.gramsPerDay(sorted), kept.size)
+            val shared = if (each != null) kept.map { it.copy(grams = each) } else kept
+            val storage = ScheduleStorage(this)
+            storage.saveMeals(shared)
+            storage.mealsPerDayUsed = mealsPerDay
+            auth.currentUser?.uid?.let { uid -> PetCloudRepository(uid).saveSchedule(shared) { _, _ -> } }
+            dialog.dismiss()
+            onDone()
         }
         dialog.show()
     }

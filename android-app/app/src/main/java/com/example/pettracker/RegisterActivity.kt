@@ -4,7 +4,6 @@ import android.content.Context
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import android.util.Patterns
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
@@ -53,8 +52,10 @@ class RegisterActivity : Activity() {
             val password = editPassword.text.toString()
             val confirm = editConfirm.text.toString()
 
-            if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                editEmail.error = "Enter a valid email"
+            // A wrong email (gmail.con, gmial.com, no ending...) must not make an account
+            EmailCheck.problem(email)?.let { problem ->
+                editEmail.error = problem
+                editEmail.requestFocus()
                 return@setOnClickListener
             }
 

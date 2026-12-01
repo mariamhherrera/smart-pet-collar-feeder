@@ -60,4 +60,10 @@
     <color name="streak_bg">#3A2414</color>
     <color name="streak_text">#FDBA74</color>
     <color name="streak_new_bg">#22302D</color>
+    <!-- Floating bottom bar: a bit lighter than the dark page so it stands out -->
+    <color name="frost_fill">#CC1E2826</color>
+    <color name="frost_edge">#33FFFFFF</color>
+    <color name="frost_shine">#14FFFFFF</color>
+    <color name="nav_pill">#26332F</color>
+    <color name="nav_icon">#A9B6B3</color>
 </resources>

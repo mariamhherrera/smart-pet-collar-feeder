@@ -33,6 +33,80 @@
             android:paddingTop="20dp"
             android:paddingBottom="32dp">
 
+            <!-- ===== Get started: setup checklist (SetupChecklist, HomeActivity.showSetupChecklist()) =====
+                 Pet, collar, feeder, meal schedule. Each step done gets a check; tap a step to do it.
+                 Hidden when all 4 are done, or after "Hide". -->
+            <LinearLayout
+                android:id="@+id/cardSetup"
+                style="@style/Pt.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Get started"
+                        style="@style/Pt.Title"
+                        android:textSize="17sp" />
+
+                    <TextView
+                        android:id="@+id/textSetupProgress"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0 of 4 done"
+                        style="@style/Pt.Label" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="A few steps to see everything PetTracker can do"
+                    style="@style/Pt.Body" />
+
+                <ProgressBar
+                    android:id="@+id/progressSetup"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="6dp"
+                    android:layout_marginTop="12dp"
+                    android:max="4"
+                    android:progress="0"
+                    android:progressTint="@color/primary"
+                    android:progressBackgroundTint="@color/goal_track" />
+
+                <LinearLayout
+                    android:id="@+id/layoutSetupSteps"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/buttonSetupHide"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:minHeight="40dp"
+                    android:gravity="center_vertical"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="4dp"
+                    android:text="Hide"
+                    android:textColor="@color/primary"
+                    android:textSize="14sp"
+                    android:fontFamily="@font/plus_jakarta_sans_bold"
+                    android:background="?android:attr/selectableItemBackground" />
+            </LinearLayout>
+
             <!-- ===== Greeting, with the dog and cat drawing on the right ===== -->
             <LinearLayout
                 android:layout_width="match_parent"

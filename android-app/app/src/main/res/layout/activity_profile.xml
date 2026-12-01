@@ -223,7 +223,7 @@
                                 android:layout_height="wrap_content"
                                 android:text=""
                                 style="@style/Pt.Body"
-                                android:textSize="12sp" />
+                                android:textSize="13sp" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -300,7 +300,7 @@
                 style="@style/Pt.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="16dp"
                 android:visibility="gone">
 
                 <LinearLayout
@@ -326,7 +326,7 @@
                             android:layout_height="wrap_content"
                             android:text="Feed Now stops at this number. You can change it later in Settings."
                             style="@style/Pt.Body"
-                            android:textSize="12sp" />
+                            android:textSize="13sp" />
                     </LinearLayout>
 
                     <Button

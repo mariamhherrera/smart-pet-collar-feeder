@@ -64,7 +64,7 @@
                             android:layout_height="wrap_content"
                             android:text="Feed now stops at this number"
                             style="@style/Pt.Body"
-                            android:textSize="12sp" />
+                            android:textSize="13sp" />
                     </LinearLayout>
 
                     <Button
@@ -130,7 +130,7 @@
                     android:layout_height="wrap_content"
                     android:text="Warn me when the food container is below"
                     style="@style/Pt.Body"
-                    android:textSize="12sp" />
+                    android:textSize="13sp" />
 
                 <RadioGroup
                     android:id="@+id/lowFoodGroup"
@@ -204,7 +204,7 @@
                     android:layout_height="wrap_content"
                     android:text="Not set yet"
                     style="@style/Pt.Body"
-                    android:textSize="12sp" />
+                    android:textSize="13sp" />
 
                 <!-- Saves the collar's current GPS position as home (do it with the collar at home) -->
                 <Button
@@ -337,7 +337,7 @@
                     android:layout_height="wrap_content"
                     android:text="Same as phone follows your phone's dark mode."
                     style="@style/Pt.Body"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:layout_marginTop="10dp" />
             </LinearLayout>
 

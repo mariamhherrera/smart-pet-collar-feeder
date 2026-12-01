@@ -166,7 +166,7 @@
                     android:layout_height="wrap_content"
                     android:text="GPS works outside or near a window"
                     style="@style/Pt.Body"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:layout_marginTop="2dp" />
 
                 <Button
@@ -401,7 +401,7 @@
                                 android:layout_height="wrap_content"
                                 android:text=""
                                 style="@style/Pt.Body"
-                                android:textSize="11sp"
+                                android:textSize="12sp"
                                 android:visibility="gone" />
                         </LinearLayout>
                     </LinearLayout>
@@ -494,7 +494,7 @@
                             android:layout_height="wrap_content"
                             android:text="Turn it on and keep it near Wi-Fi"
                             style="@style/Pt.Body"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             android:layout_marginTop="2dp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -532,7 +532,7 @@
                     android:layout_height="wrap_content"
                     android:text=""
                     style="@style/Pt.Body"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:layout_marginTop="4dp" />
             </LinearLayout>
 

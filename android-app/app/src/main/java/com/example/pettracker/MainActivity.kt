@@ -5,10 +5,18 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.util.Patterns
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
-import android.widget.Toast
+import android.widget.ImageButton
+import android.widget.TextView
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 
 class MainActivity : Activity() {
 
@@ -33,20 +41,30 @@ class MainActivity : Activity() {
 
         setContentView(R.layout.activity_main)
 
-        val editEmail =
-            findViewById<EditText>(R.id.editLoginEmail)
+        val editEmail = findViewById<EditText>(R.id.editLoginEmail)
+        val editPassword = findViewById<EditText>(R.id.editLoginPassword)
+        val buttonLogin = findViewById<Button>(R.id.buttonLogin)
+        val buttonRegister = findViewById<Button>(R.id.buttonGoRegister)
+        val message = findViewById<TextView>(R.id.textLoginMessage)
 
-        val editPassword =
-            findViewById<EditText>(R.id.editLoginPassword)
+        // The eye shows / hides the password
+        PasswordEye.attach(editPassword, findViewById<ImageButton>(R.id.buttonLoginEye))
 
-        val buttonLogin =
-            findViewById<Button>(R.id.buttonLogin)
+        // Typing again hides the last error
+        val clearMessage = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) { message.visibility = View.GONE }
+        }
+        editEmail.addTextChangedListener(clearMessage)
+        editPassword.addTextChangedListener(clearMessage)
 
-        val buttonRegister =
-            findViewById<Button>(R.id.buttonGoRegister)
+        // Keyboard: "Done" on the password logs in
+        editPassword.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) { buttonLogin.performClick(); true } else false
+        }
 
         buttonLogin.setOnClickListener {
-
             val email = editEmail.text.toString().trim()
             val password = editPassword.text.toString()
 
@@ -54,47 +72,72 @@ class MainActivity : Activity() {
                 editEmail.error = "Enter a valid email"
                 return@setOnClickListener
             }
-
             if (password.isEmpty()) {
                 editPassword.error = "Enter your password"
                 return@setOnClickListener
             }
 
-            buttonLogin.isEnabled = false
-
+            hideKeyboard(editPassword)
+            setLoading(true)
             auth.signInWithEmailAndPassword(email, password)
                 .addOnCompleteListener(this) { task ->
-
-                    buttonLogin.isEnabled = true
-
                     if (task.isSuccessful) {
-
-                        Toast.makeText(
-                            this,
-                            "Login successful",
-                            Toast.LENGTH_SHORT
-                        ).show()
-
                         openHome()
-
                     } else {
-
-                        Toast.makeText(
-                            this,
-                            "Login failed: " +
-                                    (task.exception?.localizedMessage
-                                        ?: "Check your credentials"),
-                            Toast.LENGTH_LONG
-                        ).show()
+                        setLoading(false)
+                        showMessage(errorText(task.exception), isError = true)
                     }
                 }
         }
 
-        buttonRegister.setOnClickListener {
-            startActivity(
-                Intent(this, RegisterActivity::class.java)
-            )
+        // Forgot password: Firebase emails a link to choose a new password
+        findViewById<TextView>(R.id.textForgotPassword).setOnClickListener {
+            val email = editEmail.text.toString().trim()
+            if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                editEmail.error = "Enter your email first"
+                editEmail.requestFocus()
+                return@setOnClickListener
+            }
+            auth.sendPasswordResetEmail(email).addOnCompleteListener(this) { task ->
+                if (task.isSuccessful || task.exception !is FirebaseNetworkException) {
+                    showMessage(LoginErrors.resetSent(email), isError = false)
+                } else {
+                    showMessage(LoginErrors.NO_INTERNET, isError = true)
+                }
+            }
         }
+
+        buttonRegister.setOnClickListener {
+            startActivity(Intent(this, RegisterActivity::class.java))
+        }
+    }
+
+    /** "Logging in..." on the button, and nothing can be tapped twice while Firebase answers. */
+    private fun setLoading(loading: Boolean) {
+        val button = findViewById<Button>(R.id.buttonLogin)
+        button.isEnabled = !loading
+        button.text = if (loading) "Logging in..." else "Log in"
+        button.alpha = if (loading) 0.7f else 1f
+        findViewById<EditText>(R.id.editLoginEmail).isEnabled = !loading
+        findViewById<EditText>(R.id.editLoginPassword).isEnabled = !loading
+        findViewById<View>(R.id.textForgotPassword).isEnabled = !loading
+        findViewById<Button>(R.id.buttonGoRegister).isEnabled = !loading
+    }
+
+    /** Red for problems, green for "reset link sent". */
+    private fun showMessage(text: String, isError: Boolean) {
+        val message = findViewById<TextView>(R.id.textLoginMessage)
+        message.text = text
+        message.setTextColor(getColor(if (isError) R.color.heart else R.color.primary))
+        message.visibility = View.VISIBLE
+    }
+
+    private fun errorText(e: Exception?): String = LoginErrors.message(
+        (e as? FirebaseAuthException)?.errorCode, e?.message, e is FirebaseNetworkException)
+
+    private fun hideKeyboard(view: View) {
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+            .hideSoftInputFromWindow(view.windowToken, 0)
     }
 
     override fun onResume() {

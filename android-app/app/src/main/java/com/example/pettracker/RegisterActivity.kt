@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.util.Patterns
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.Toast
 import com.google.firebase.auth.FirebaseAuth
 
@@ -35,6 +36,10 @@ class RegisterActivity : Activity() {
 
         val editConfirm =
             findViewById<EditText>(R.id.editConfirmPassword)
+
+        // The eye in each password box shows / hides what was typed
+        PasswordEye.attach(editPassword, findViewById<ImageButton>(R.id.buttonRegisterEye))
+        PasswordEye.attach(editConfirm, findViewById<ImageButton>(R.id.buttonConfirmEye))
 
         val buttonCreate =
             findViewById<Button>(R.id.buttonCreateAccount)

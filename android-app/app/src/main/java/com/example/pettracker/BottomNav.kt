@@ -5,7 +5,9 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.view.View
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
+import com.google.firebase.auth.FirebaseAuth
 import com.example.pettracker.feeder.ScheduleActivity
 
 /**
@@ -41,7 +43,8 @@ object BottomNav {
     fun setUp(activity: Activity, current: Int) {
         activity.findViewById<TextView>(R.id.topBarTitle)?.text = titles[current]
 
-        // Profile icon: opens the pet profile on top of this page (Back returns here)
+        // Profile circle: the pet's first letter; opens the pet profile on top of this page (Back returns here)
+        showPetInitial(activity)
         activity.findViewById<View>(R.id.topBarProfile)?.setOnClickListener {
             activity.startActivity(Intent(activity, ProfileActivity::class.java))
         }
@@ -49,11 +52,26 @@ object BottomNav {
         for (tab in tabs) setUpTab(activity, current, tab[0], tab[1], tab[2], tab[3])
     }
 
-    /** For a page opened from a main page (the pet profile): back arrow instead of the logo. */
+    /**
+     * Top bar circle: the pet's first letter ("L" for Locky), or a person icon before
+     * the pet profile is made. Home calls it again when the profile changes.
+     */
+    @JvmStatic
+    fun showPetInitial(activity: Activity, petName: String? = null) {
+        val initial = activity.findViewById<TextView>(R.id.topBarInitial) ?: return
+        val icon = activity.findViewById<View>(R.id.topBarProfileIcon)
+        val name = petName ?: FirebaseAuth.getInstance().currentUser?.uid
+            ?.let { DatabaseHelper(activity).getPetProfile(it)?.name }
+        val letter = name?.trim()?.firstOrNull()?.uppercaseChar()
+        initial.text = letter?.toString() ?: ""
+        initial.visibility = if (letter != null) View.VISIBLE else View.GONE
+        icon?.visibility = if (letter != null) View.GONE else View.VISIBLE
+    }
+
+    /** For a page opened from a main page (the pet profile): back arrow, no profile circle. */
     @JvmStatic
     fun setUpDetail(activity: Activity, title: String) {
         activity.findViewById<TextView>(R.id.topBarTitle)?.text = title
-        activity.findViewById<View>(R.id.topBarLogo)?.visibility = View.GONE
         activity.findViewById<View>(R.id.topBarProfile)?.visibility = View.GONE
         activity.findViewById<View>(R.id.topBarBack)?.apply {
             visibility = View.VISIBLE
@@ -66,18 +84,23 @@ object BottomNav {
         val icon = activity.findViewById<ImageView>(iconId) ?: return
         val text = activity.findViewById<TextView>(textId)
 
-        // The open page's tab is teal, with a light pill behind the icon
+        // The open page's tab: teal pill with the icon and the page name; the others are icons only
         if (tab == current) {
-            val teal = activity.getColor(R.color.primary)
-            icon.imageTintList = ColorStateList.valueOf(teal)
-            icon.setBackgroundResource(R.drawable.bg_nav_pill)
-            text.setTextColor(teal)
+            val item = activity.findViewById<LinearLayout>(tabId)
+            item.setBackgroundResource(R.drawable.bg_nav_active)
+            item.setPadding(dp(activity, 14), 0, dp(activity, 16), 0)
+            (item.layoutParams as LinearLayout.LayoutParams).weight = 1.9f
+            icon.imageTintList = ColorStateList.valueOf(activity.getColor(R.color.on_primary))
+            text.visibility = View.VISIBLE
         }
 
         activity.findViewById<View>(tabId).setOnClickListener {
             if (tab != current) open(activity, current, tab)
         }
     }
+
+    private fun dp(activity: Activity, value: Int): Int =
+        (value * activity.resources.displayMetrics.density).toInt()
 
     private fun open(activity: Activity, current: Int, tab: Int) {
         val screen = when (tab) {

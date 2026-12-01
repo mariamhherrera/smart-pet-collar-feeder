@@ -1,66 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Top bar: logo, app name, page name, and the round profile icon (UI-7.1).
-     On the pet profile page the logo becomes a back arrow (BottomNav.setUpDetail). -->
+<!-- Top bar: big page name and the pet's first letter in a teal circle (opens the pet profile, UI-7.1).
+     No box or line: it sits on the page background.
+     On Home only: a row of live status pills under it (collar battery, feeder), see HomeActivity.showTopStatus().
+     On the pet profile page: a back arrow instead (BottomNav.setUpDetail). -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:background="@drawable/bg_topbar"
+    android:orientation="vertical"
     android:paddingStart="20dp"
     android:paddingEnd="20dp"
-    android:paddingTop="14dp"
-    android:paddingBottom="14dp">
-
-    <ImageView
-        android:id="@+id/topBarBack"
-        style="@style/Pt.Icon"
-        android:padding="8dp"
-        android:background="@drawable/bg_row"
-        android:src="@drawable/ic_arrow_back"
-        android:tint="@color/text_primary"
-        android:visibility="gone"
-        android:contentDescription="Back" />
-
-    <ImageView
-        android:id="@+id/topBarLogo"
-        style="@style/Pt.Icon"
-        android:background="@drawable/bg_icon_logo"
-        android:src="@drawable/ic_pets"
-        android:tint="#FFFFFF"
-        android:contentDescription="PetTracker logo" />
+    android:paddingTop="16dp"
+    android:paddingBottom="8dp">
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical"
-        android:layout_marginStart="12dp">
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="PetTracker"
-            style="@style/Pt.Body"
-            android:textSize="12sp" />
+        <ImageView
+            android:id="@+id/topBarBack"
+            style="@style/Pt.Icon"
+            android:padding="8dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_row"
+            android:src="@drawable/ic_arrow_back"
+            android:tint="@color/text_primary"
+            android:visibility="gone"
+            android:contentDescription="Back" />
 
         <TextView
             android:id="@+id/topBarTitle"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:text="Home"
             style="@style/Pt.Title"
-            android:textSize="18sp" />
+            android:textSize="26sp"
+            android:letterSpacing="-0.01" />
+
+        <!-- UI-7.1: opens the pet profile. Shows the pet's first letter, or a person icon before the profile is made -->
+        <FrameLayout
+            android:id="@+id/topBarProfile"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_avatar"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="Pet profile">
+
+            <TextView
+                android:id="@+id/topBarInitial"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:textColor="@color/on_primary"
+                android:textSize="18sp"
+                android:fontFamily="@font/plus_jakarta_sans_bold"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/topBarProfileIcon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="10dp"
+                android:src="@drawable/ic_person"
+                android:tint="@color/on_primary"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
     </LinearLayout>
 
-    <!-- UI-7.1: profile icon, opens the pet profile -->
-    <ImageView
-        android:id="@+id/topBarProfile"
-        style="@style/Pt.Icon"
-        android:padding="8dp"
-        android:background="@drawable/bg_icon_teal"
-        android:src="@drawable/ic_person"
-        android:tint="@color/primary"
-        android:contentDescription="Pet profile" />
+    <!-- Home only: live status pills (hidden on the other pages) -->
+    <LinearLayout
+        android:id="@+id/topBarStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="10dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/topBarCollarStatus"
+            style="@style/Pt.StatusPill"
+            android:text="Collar" />
+
+        <TextView
+            android:id="@+id/topBarFeederStatus"
+            style="@style/Pt.StatusPill"
+            android:layout_marginStart="8dp"
+            android:text="Feeder" />
+    </LinearLayout>
 </LinearLayout>

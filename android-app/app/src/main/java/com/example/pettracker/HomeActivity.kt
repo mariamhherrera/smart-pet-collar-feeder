@@ -139,6 +139,7 @@ class HomeActivity : Activity() {
         // UI-3.3: bottom bar and profile icon. Pet profile opens from the icon, Log out is in
         // Settings, and "Search for collar" (Bluetooth backup) is on the Collar page.
         BottomNav.setUp(this, BottomNav.HOME)
+        findViewById<View>(R.id.topBarStatus).visibility = View.VISIBLE   // live status pills: Home only
 
         // Shortcut from the Next meal card to the feeding schedule
         findViewById<Button>(R.id.buttonSeeHistory).setOnClickListener {
@@ -321,6 +322,7 @@ class HomeActivity : Activity() {
                 if (!isFinishing && synced != null && synced.name != profile?.name) {
                     findViewById<TextView>(R.id.textPetName).text = "Hi, ${synced.name}!"
                     showGreeting()
+                    BottomNav.showPetInitial(this, synced.name)
                 }
                 if (!isFinishing && synced != null) showPetKind(synced.species)
             }
@@ -413,6 +415,7 @@ class HomeActivity : Activity() {
     /** Collar tile: online if a reading came in the last 30 seconds. */
     /** Feeder tile. COM-3.3: online only if the feeder wrote its status in the last 90 s. */
     private fun showFeederOnline() {
+        showTopStatus()
         showNextMeal()   // FD-1.3: moves on to the next meal once a meal time has passed
         val status = lastFeederStatus
         val text = findViewById<TextView>(R.id.textFeederConnection)
@@ -432,6 +435,7 @@ class HomeActivity : Activity() {
     }
 
     private fun showCollarOnline() {
+        showTopStatus()
         val batteryRow = findViewById<View>(R.id.rowBatteryHome)
         if (collarId == null) {
             textConnection.text = "No collar paired"
@@ -461,6 +465,40 @@ class HomeActivity : Activity() {
         }
     }
 
+
+    /**
+     * Top bar on Home: two live pills with a coloured dot.
+     * Collar: "Collar 61%" (green) / "Collar offline" (red) / "No collar" or "Collar waiting" (grey).
+     * Feeder: "Feeder online" (green) / "Feeder offline" (red) / "Feeder waiting" (grey).
+     */
+    private fun showTopStatus() {
+        val collar = findViewById<TextView>(R.id.topBarCollarStatus) ?: return
+        val feeder = findViewById<TextView>(R.id.topBarFeederStatus) ?: return
+        val now = System.currentTimeMillis()
+
+        val collarSeen = collarId != null && lastCollarReadingTime != 0L
+        val collarOnline = collarSeen && now - lastCollarReadingTime < 30_000L
+        collar.text = when {
+            collarId == null -> "No collar"
+            !collarSeen -> "Collar waiting"
+            collarOnline -> lastBattery?.let { "Collar $it%" } ?: "Collar online"
+            else -> "Collar offline"
+        }
+        setStatusDot(collar, when { collarOnline -> R.color.good; collarSeen -> R.color.bad; else -> R.color.text_muted })
+
+        val status = lastFeederStatus
+        val feederOnline = FeederStatus.isOnline(status, now)
+        feeder.text = when {
+            status == null -> "Feeder waiting"
+            feederOnline -> "Feeder online"
+            else -> "Feeder offline"
+        }
+        setStatusDot(feeder, when { status == null -> R.color.text_muted; feederOnline -> R.color.good; else -> R.color.bad })
+    }
+
+    private fun setStatusDot(pill: TextView, color: Int) {
+        pill.compoundDrawablesRelative[0]?.mutate()?.setTint(getColor(color))
+    }
 
     /** "4:05 PM" for today, or "Nov 10, 2026, 4:05 PM" for another day. */
     private fun clock(time: Long): String {

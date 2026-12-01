@@ -94,7 +94,9 @@ class ProfileActivity : Activity() {
         // First setup only: meals per day, the same limit as in Settings (changed there later)
         if (setup) setUpMealLimit()
 
-        // Log out, same as in Settings
+        // Account card, same as in Settings: who is logged in, and Log out
+        findViewById<TextView>(R.id.textProfileAccountEmail).text =
+            "Logged in as ${auth.currentUser?.email ?: "unknown"}"
         findViewById<Button>(R.id.buttonProfileLogout).setOnClickListener {
             auth.signOut()
             Toast.makeText(this, "Logged out successfully", Toast.LENGTH_SHORT).show()

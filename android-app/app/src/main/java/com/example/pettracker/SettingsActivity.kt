@@ -65,6 +65,14 @@ class SettingsActivity : Activity() {
             recreate()
         }
 
+        // Today's date in the top bar ("Settings · Tue, Dec 1"): changes right away
+        val switchTopBarDate = findViewById<Switch>(R.id.switchTopBarDate)
+        switchTopBarDate.isChecked = settings.showDateInTopBar
+        switchTopBarDate.setOnCheckedChangeListener { _, on ->
+            settings.showDateInTopBar = on
+            BottomNav.showTitle(this, BottomNav.SETTINGS)
+        }
+
         // Meals per day: - and + buttons, 1 to 6
         textMealLimit = findViewById(R.id.textMealLimit)
         mealLimit = chosenMealLimit()

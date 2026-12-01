@@ -155,7 +155,10 @@ class HomeActivity : Activity() {
         swipeRefresh = findViewById(R.id.swipeRefreshHome)
         swipeRefresh.setColorSchemeColors(getColor(R.color.primary))
         swipeRefresh.setProgressBackgroundColorSchemeColor(getColor(R.color.surface))
-        swipeRefresh.setOnRefreshListener { refreshHome() }
+        swipeRefresh.setOnRefreshListener {
+            Haptics.tap(swipeRefresh)
+            refreshHome()
+        }
 
         showPetInformation()
     }
@@ -200,6 +203,7 @@ class HomeActivity : Activity() {
             return
         }
 
+        BottomNav.showTitle(this, BottomNav.HOME)   // the date may have been turned on/off in Settings
         showPetInformation()
         // UI-8.3: same meal limit as the feeder and the other pages (from Firebase)
         MealLimitSync.pull(this) { showMealsToday() }

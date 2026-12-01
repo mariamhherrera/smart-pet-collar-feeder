@@ -3,6 +3,10 @@ package com.example.pettracker
 import android.app.Activity
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.AbsoluteSizeSpan
+import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -41,7 +45,7 @@ object BottomNav {
     /** For the 5 main pages: page name, profile icon, and the bottom bar. */
     @JvmStatic
     fun setUp(activity: Activity, current: Int) {
-        activity.findViewById<TextView>(R.id.topBarTitle)?.text = titles[current]
+        showTitle(activity, current)
 
         // Profile circle: the pet's first letter; opens the pet profile on top of this page (Back returns here)
         showPetInitial(activity)
@@ -50,6 +54,29 @@ object BottomNav {
         }
 
         for (tab in tabs) setUpTab(activity, current, tab[0], tab[1], tab[2], tab[3])
+
+        // Glass bars, capsule that tightens on scroll, springy cards, little vibrations
+        Premium.setUp(activity)
+    }
+
+    /**
+     * Page name in the top bar, plus today's date in small gray ("Home · Tue, Dec 1")
+     * when it is turned on in Settings > Appearance. Home calls it again in onResume.
+     */
+    @JvmStatic
+    fun showTitle(activity: Activity, current: Int) {
+        val title = activity.findViewById<TextView>(R.id.topBarTitle) ?: return
+        val name = titles[current]
+        if (!SettingsStorage(activity).showDateInTopBar) {
+            title.text = name
+            return
+        }
+        val date = java.text.SimpleDateFormat("EEE, MMM d", java.util.Locale.getDefault()).format(java.util.Date())
+        val text = SpannableStringBuilder(name).append("  ·  ").append(date)
+        val start = name.length
+        text.setSpan(ForegroundColorSpan(activity.getColor(R.color.text_secondary)), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        text.setSpan(AbsoluteSizeSpan(13, true), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        title.text = text
     }
 
     /**
@@ -96,7 +123,10 @@ object BottomNav {
         }
 
         activity.findViewById<View>(tabId).setOnClickListener {
-            if (tab != current) open(activity, current, tab)
+            if (tab != current) {
+                Haptics.tap(it)   // tiny tick, like an iPhone tab bar
+                open(activity, current, tab)
+            }
         }
     }
 

@@ -75,6 +75,7 @@
     <color name="frost_fill">#D9FFFFFF</color>
     <color name="frost_edge">#FFFFFF</color>
     <color name="frost_shine">#66FFFFFF</color>
+    <color name="nav_glass">#1E2B29</color>   <!-- bottom bar; see-through on Android 12+ (values-v31) -->
     <color name="nav_pill">#1E2B29</color>
     <color name="nav_icon">#A9B6B3</color>
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: the bars are real glass (Premium.kt blurs the page behind them),
+     so their colors are more see-through than on older phones. -->
+<resources>
+    <color name="frost_fill">#99FFFFFF</color>
+    <color name="nav_glass">#A61E2B29</color>
+</resources>

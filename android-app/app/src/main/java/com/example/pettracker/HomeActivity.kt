@@ -404,9 +404,11 @@ class HomeActivity : Activity() {
         val profile = auth.currentUser?.uid?.let { database.getPetProfile(it) }
         val settings = SettingsStorage(this)
         // Same amount as the Feeder page: this week's activity (ABF-3), inside ±10% (SIM-1.3)
+        val meals = ScheduleStorage(this).meals
+        val chosen = if (settings.nextMealLimit > 0) settings.nextMealLimit else settings.mealLimit
         return MealApproval.feedNowGrams(DailyCalories.forProfile(profile), ScheduleStorage(this).activityChange,
             settings.kcalPerGram,
-            ScheduleStorage(this).meals, settings.mealLimit, settings.vetGramsPerDay)
+            meals, maxOf(chosen, meals.size), settings.vetGramsPerDay)
     }
 
     /** UI-8.3: "1 of 3 meals today", using the limit from Settings. */

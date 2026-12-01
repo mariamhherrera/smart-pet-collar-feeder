@@ -50,7 +50,7 @@ object FoodCalories {
         return if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString()
     }
 
-    /** "3500 kcal/kg" for the Food calories row. */
+    /** "3500 kcal/kg" for the Calorie content row. */
     @JvmStatic
     fun display(kcalPerGram: Double, unit: FoodUnit): String = numberText(kcalPerGram, unit) + " " + unit.label
 

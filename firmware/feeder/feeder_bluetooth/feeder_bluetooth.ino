@@ -106,8 +106,13 @@ const int BURST_MS         = 300;   // plate open time per burst
 // so a 23 g meal came out as 50 g.
 const int SMALL_BURST_ANGLE = 70;
 const int NEAR_TARGET_G    = 100;   // switch to small bursts when this close (full bursts are big)
+// The last top-up: the plate opens even less. burst_test (Dec 1): about 7 g at 75 deg.
+// A 45 g meal came out as 55 g with only 12 g bursts, so the end of a meal uses these.
+const int TINY_BURST_ANGLE = 75;
+const int TINY_BELOW_G     = 15;    // less than this left: tiny bursts
 const int BOWL_MOVED_DROP_G = 15;   // the bowl got lighter while pouring: lifted or moved, stop
-const int TARGET_SLACK_G   = 5;     // stop when the bowl is within 5 g of the target
+const int TARGET_SLACK_G   = 3;     // stop when the bowl is within 3 g of the target (about half a tiny burst)
+const int SHORT_BY_G       = 8;     // "only part came out" when this much under the target (not scale noise)
 const int BURST_SETTLE_MS  = 400;   // wait for the kibble to land before weighing
 const int MAX_BURSTS       = 50;    // never more, even if the pet eats while we pour
 const int MAX_EMPTY_BURSTS = 4;     // this many bursts in a row with nothing = empty or jammed
@@ -178,9 +183,10 @@ void openPlateFor(int openMs) {
   movePlate(CLOSED_ANGLE);
 }
 
-// A small burst: the plate opens only partway (SMALL_BURST_ANGLE) and closes right away
-void smallBurst() {
-  movePlate(SMALL_BURST_ANGLE);
+// A small burst: the plate opens only partway and closes right away
+// (SMALL_BURST_ANGLE about 12 g, TINY_BURST_ANGLE about 7 g)
+void smallBurst(int angle) {
+  movePlate(angle);
   movePlate(CLOSED_ANGLE);
 }
 
@@ -277,7 +283,8 @@ String tryToFeed(int targetGrams, bool useCooldown) {
   int emptyBursts = 0;
   for (int burst = 0; burst < MAX_BURSTS && givenG < targetGrams - TARGET_SLACK_G; burst++) {
     float leftG = targetGrams - givenG;
-    if (leftG < NEAR_TARGET_G) smallBurst();     // about 12 g
+    if (leftG < TINY_BELOW_G) smallBurst(TINY_BURST_ANGLE);         // about 7 g, the last top-up
+    else if (leftG < NEAR_TARGET_G) smallBurst(SMALL_BURST_ANGLE);  // about 12 g
     else openPlateFor(BURST_MS);
     delay(BURST_SETTLE_MS);
     float nowG = bowlScale.get_units(3) - beforeG;
@@ -310,7 +317,7 @@ String tryToFeed(int targetGrams, bool useCooldown) {
   hasFedBefore = true;
   feedsToday++;
   saveFeedsToday();
-  if (lastDispensedGrams < targetGrams - TARGET_SLACK_G) {
+  if (lastDispensedGrams < targetGrams - SHORT_BY_G) {
     // Only part of the meal: the container probably ran low
     return "ERR SHORT " + String((int)(lastDispensedGrams + 0.5)) + "/" + String(targetGrams);
   }

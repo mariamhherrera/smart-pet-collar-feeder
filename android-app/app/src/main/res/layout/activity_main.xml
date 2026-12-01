@@ -52,30 +52,80 @@
             android:paddingEnd="16dp"
             android:hint="Email"
             android:inputType="textEmailAddress"
+            android:autofillHints="emailAddress"
+            android:importantForAutofill="yes"
+            android:imeOptions="actionNext"
             android:singleLine="true"
             android:textColor="@color/text_primary"
             android:layout_marginBottom="12dp" />
 
-        <EditText
-            android:id="@+id/editLoginPassword"
+        <!-- Password with the eye to show / hide it -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <EditText
+                android:id="@+id/editLoginPassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
+                android:background="@drawable/bg_input"
+                android:paddingStart="16dp"
+                android:paddingEnd="56dp"
+                android:hint="Password"
+                android:inputType="textPassword"
+                android:autofillHints="password"
+                android:importantForAutofill="yes"
+                android:imeOptions="actionDone"
+                android:singleLine="true"
+                android:textColor="@color/text_primary" />
+
+            <ImageButton
+                android:id="@+id/buttonLoginEye"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="4dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_eye"
+                android:contentDescription="Show password" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/textForgotPassword"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:minHeight="48dp"
+            android:gravity="center_vertical"
+            android:paddingStart="8dp"
+            android:paddingEnd="4dp"
+            android:text="Forgot password?"
+            android:textColor="@color/primary"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <!-- Login problems in plain words (red), or "reset link sent" (green) -->
+        <TextView
+            android:id="@+id/textLoginMessage"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="56dp"
-            android:background="@drawable/bg_input"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:hint="Password"
-            android:inputType="textPassword"
-            android:singleLine="true"
-            android:textColor="@color/text_primary"
-            android:layout_marginBottom="24dp" />
+            android:layout_marginBottom="8dp"
+            android:textColor="@color/heart"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="8dp" />
 
         <Button
             android:id="@+id/buttonLogin"
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:background="@drawable/bg_primary_button"
-            android:text="Login"
+            android:text="Log in"
             android:textAllCaps="false"
             android:textColor="@color/on_primary"
             android:textSize="17sp"

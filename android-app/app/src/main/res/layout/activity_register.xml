@@ -57,33 +57,65 @@
             android:textColor="@color/text_primary"
             android:layout_marginBottom="14dp"/>
 
-        <EditText
-            android:id="@+id/editRegisterPassword"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="56dp"
-            android:hint="Password (8+ characters)"
-            android:inputType="textPassword"
-            android:singleLine="true"
-            android:background="@drawable/bg_input"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:textColor="@color/text_primary"
-            android:layout_marginBottom="14dp"/>
+            android:layout_marginBottom="14dp">
 
-        <EditText
-            android:id="@+id/editConfirmPassword"
+            <EditText
+                android:id="@+id/editRegisterPassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
+                android:hint="Password (8+ characters)"
+                android:inputType="textPassword"
+                android:autofillHints="newPassword"
+                android:singleLine="true"
+                android:background="@drawable/bg_input"
+                android:paddingStart="16dp"
+                android:paddingEnd="56dp"
+                android:textColor="@color/text_primary" />
+
+            <ImageButton
+                android:id="@+id/buttonRegisterEye"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="4dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_eye"
+                android:contentDescription="Show password" />
+        </FrameLayout>
+
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="56dp"
-            android:hint="Confirm password"
-            android:inputType="textPassword"
-            android:singleLine="true"
-            android:background="@drawable/bg_input"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:textColor="@color/text_primary"
-            android:layout_marginBottom="24dp"/>
+            android:layout_marginBottom="24dp">
+
+            <EditText
+                android:id="@+id/editConfirmPassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
+                android:hint="Confirm password"
+                android:inputType="textPassword"
+                android:autofillHints="newPassword"
+                android:singleLine="true"
+                android:background="@drawable/bg_input"
+                android:paddingStart="16dp"
+                android:paddingEnd="56dp"
+                android:textColor="@color/text_primary" />
+
+            <ImageButton
+                android:id="@+id/buttonConfirmEye"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="4dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_eye"
+                android:contentDescription="Show password" />
+        </FrameLayout>
 
         <!-- Main button: teal, white text -->
         <Button

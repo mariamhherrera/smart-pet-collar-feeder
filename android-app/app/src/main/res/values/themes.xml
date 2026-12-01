@@ -13,6 +13,8 @@
         <!-- Background of every screen, and the phone's top bar -->
         <item name="android:windowBackground">@drawable/bg_screen</item>
         <item name="android:statusBarColor">@color/status_bar</item>
+        <!-- Phone clock and battery icons: dark on the cream background, white in dark mode -->
+        <item name="android:windowLightStatusBar">@bool/light_status_bar</item>
 
         <!-- Font from our Stitch design, on every screen -->
         <item name="android:fontFamily">@font/plus_jakarta_sans</item>

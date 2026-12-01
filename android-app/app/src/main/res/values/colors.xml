@@ -70,6 +70,10 @@
     <color name="streak_text">#C2410C</color>
     <color name="streak_new_bg">#F1EEE8</color>       <!-- ✨ start a new streak pill -->
     <!-- Floating bottom bar: dark pill, grey icons, the open tab in teal -->
+    <!-- Top bar "frosted capsule": milky white you can see a little through, with a bright edge -->
+    <color name="frost_fill">#D9FFFFFF</color>
+    <color name="frost_edge">#FFFFFF</color>
+    <color name="frost_shine">#66FFFFFF</color>
     <color name="nav_pill">#1E2B29</color>
     <color name="nav_icon">#A9B6B3</color>
 </resources>

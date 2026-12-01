@@ -72,6 +72,7 @@ object BottomNav {
     @JvmStatic
     fun setUpDetail(activity: Activity, title: String) {
         activity.findViewById<TextView>(R.id.topBarTitle)?.text = title
+        activity.findViewById<View>(R.id.topBarLogo)?.visibility = View.GONE
         activity.findViewById<View>(R.id.topBarProfile)?.visibility = View.GONE
         activity.findViewById<View>(R.id.topBarBack)?.apply {
             visibility = View.VISIBLE

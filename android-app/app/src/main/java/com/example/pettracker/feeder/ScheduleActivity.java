@@ -574,9 +574,10 @@ public class ScheduleActivity extends Activity {
 
     /** FD-1.3: + Add meal adds the picked time and grams to the list (not saved yet). */
     private void onAddMealClicked() {
-        // The grams are automatic when the vet amount or the estimate is known (the box is locked then)
+        // The box starts with the automatic grams (vet amount, else estimate), and the owner can change them
         Integer auto = autoPerMeal();
-        Integer grams = auto != null ? auto : MealPlan.gramsFromInput(mealGramsInput.getText().toString());
+        Integer grams = MealPlan.gramsFromInput(mealGramsInput.getText().toString());
+        if (grams == null && mealGramsInput.getText().toString().trim().isEmpty()) grams = auto;
         if (grams == null) {
             mealGramsInput.setError("Enter the grams for this meal (10 to 500)");
             mealGramsInput.requestFocus();
@@ -588,7 +589,10 @@ public class ScheduleActivity extends Activity {
             Toast.makeText(this, result.getError(), Toast.LENGTH_LONG).show();
             return;
         }
-        meals = reshare(result.getMeals(), MealPlan.gramsPerDay(meals));
+        // Automatic amount: every meal shares the day again. Typed amount: that meal keeps it.
+        boolean typed = auto == null || !grams.equals(auto);
+        meals = typed ? new ArrayList<>(MealPlan.sorted(result.getMeals()))
+                : reshare(result.getMeals(), MealPlan.gramsPerDay(meals));
         showMeals();
     }
 
@@ -605,11 +609,11 @@ public class ScheduleActivity extends Activity {
                 settings.getKcalPerGram(), settings.getMealLimit(), settings.getVetGramsPerDay());
     }
 
-    /** The grams box: locked with the automatic amount, or open to type when there is none. */
+    /** The grams box starts with the automatic amount (the owner can still type another one). */
     private void showGramsBox() {
         Integer auto = autoPerMeal();
-        mealGramsInput.setEnabled(auto == null);
-        mealGramsInput.setAlpha(auto == null ? 1f : 0.6f);
+        mealGramsInput.setEnabled(true);
+        mealGramsInput.setAlpha(1f);
         if (auto != null) {
             mealGramsInput.setText(String.valueOf(auto));
             mealGramsInput.setError(null);

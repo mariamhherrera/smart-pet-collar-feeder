@@ -28,6 +28,7 @@ import com.example.pettracker.feeder.MealPlan
 import com.example.pettracker.feeder.ScheduleStorage
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.ValueEventListener
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
@@ -98,6 +99,7 @@ class HomeActivity : Activity() {
     private lateinit var textFeeder: TextView
     private lateinit var buttonFeedNow: Button
 
+    private lateinit var swipeRefresh: SwipeRefreshLayout   // pull down to refresh
     private lateinit var feedAmountText: TextView   // "Gives one meal: 62 g" (same as the Feeder page)
     private lateinit var textMealsToday: TextView
 
@@ -134,7 +136,10 @@ class HomeActivity : Activity() {
         textMealsToday = findViewById(R.id.textMealsToday)
         buttonFeedNow = findViewById(R.id.buttonFeedNow)
         feedAmountText = findViewById(R.id.textHomeFeedAmount)
-        buttonFeedNow.setOnClickListener { sendFeedNowToCloud() }
+        buttonFeedNow.setOnClickListener {
+            Haptics.tap(buttonFeedNow)
+            sendFeedNowToCloud()
+        }
 
         // UI-3.3: bottom bar and profile icon. Pet profile opens from the icon, Log out is in
         // Settings, and "Search for collar" (Bluetooth backup) is on the Collar page.
@@ -146,7 +151,37 @@ class HomeActivity : Activity() {
             startActivity(Intent(this, FeedingHistoryActivity::class.java))
         }
 
+        // Pull down to refresh, like Gmail or Instagram
+        swipeRefresh = findViewById(R.id.swipeRefreshHome)
+        swipeRefresh.setColorSchemeColors(getColor(R.color.primary))
+        swipeRefresh.setProgressBackgroundColorSchemeColor(getColor(R.color.surface))
+        swipeRefresh.setOnRefreshListener { refreshHome() }
+
         showPetInformation()
+    }
+
+    /**
+     * Pull down on Home: reload the pet profile, the meal limit, the paired collar and
+     * the live collar, feeder and meal data. The spinner stops when the collar check
+     * answers, or after 4 seconds if there is no internet.
+     */
+    private fun refreshHome() {
+        val user = auth.currentUser ?: return
+        showPetInformation()
+        MealLimitSync.pull(this) { showMealsToday() }
+        detachCloudListeners()
+        attachCloudListeners()
+        CollarLink(this, user.uid).refresh { id ->
+            runOnUiThread {
+                if (resumed && id != collarId) {
+                    detachCloudListeners()
+                    attachCloudListeners()
+                }
+                // Keep the spinner a moment so the refresh is visible even on fast internet
+                swipeRefresh.postDelayed({ swipeRefresh.isRefreshing = false }, 500)
+            }
+        }
+        swipeRefresh.postDelayed({ swipeRefresh.isRefreshing = false }, 4000)
     }
 
     override fun onResume() {
@@ -866,6 +901,7 @@ class HomeActivity : Activity() {
         if (grams == null) {
             textFeeder.text = "Set the amount on the Feeder page first"
             textFeeder.setTextColor(getColor(R.color.bad))
+            Haptics.error(buttonFeedNow)
             return
         }
         // UI-8.3: stop at the daily meal limit from Settings
@@ -873,6 +909,7 @@ class HomeActivity : Activity() {
         if (!MealLimit.canFeed(mealsToday, limit)) {
             textFeeder.text = "Daily limit reached ($mealsToday of $limit meals). You can change it in Settings."
             textFeeder.setTextColor(getColor(R.color.bad))
+            Haptics.error(buttonFeedNow)
             return
         }
         textFeeder.setTextColor(getColor(R.color.text_secondary))
@@ -886,6 +923,7 @@ class HomeActivity : Activity() {
                     if (feederConnected) feedNow(grams) else {
                         setFeedNowEnabled(true)
                         showFeederStatus("Could not send Feed Now: $error. Bluetooth backup is off.", false)
+                        Haptics.error(buttonFeedNow)
                     }
                 } else {
                     // Same 3 seconds as the feeder's cooldown, so one tap = one meal
@@ -898,6 +936,7 @@ class HomeActivity : Activity() {
             if (feederConnected) feedNow(grams) else {
                 setFeedNowEnabled(true)
                 showFeederStatus("Firebase is not connected and Bluetooth backup is off.", false)
+                Haptics.error(buttonFeedNow)
             }
         }
     }
@@ -926,9 +965,9 @@ class HomeActivity : Activity() {
         detail.text = "$day ${clock(meal.time)} · ${FeedingHistory.stateName(meal.state)}"
     }
 
-    /** Feed now was sent: the button bounces, 3 paw prints float up, and the phone gives a tiny vibration. */
+    /** Feed now was sent: the button bounces, 3 paw prints float up, and the phone gives a "done" buzz. */
     private fun playFeedAnimation() {
-        buttonFeedNow.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        Haptics.success(buttonFeedNow)
 
         buttonFeedNow.animate().scaleX(0.92f).scaleY(0.92f).setDuration(120).withEndAction {
             buttonFeedNow.animate().scaleX(1.05f).scaleY(1.05f).setDuration(140).withEndAction {

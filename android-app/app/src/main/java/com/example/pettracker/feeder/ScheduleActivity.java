@@ -117,7 +117,10 @@ public class ScheduleActivity extends Activity {
         findViewById(R.id.rowFoodLabel).setOnClickListener(v -> showFoodLabelDialog());
         prefillGrams();   // ABF-4: both grams boxes exist now
         Button feedNowButton = findViewById(R.id.feedNowButton);
-        feedNowButton.setOnClickListener(v -> onFeedNowClicked());
+        feedNowButton.setOnClickListener(v -> {
+            com.example.pettracker.Haptics.tap(v);
+            onFeedNowClicked();
+        });
 
         // FD-4.3: food level card, shows the last level until the feeder sends a new one
         showFoodLevel();
@@ -1005,6 +1008,7 @@ public class ScheduleActivity extends Activity {
         // ABF-4: there must be an amount first
         if (feedNowGrams() == null) {
             Toast.makeText(this, "Tap Per meal to set the amount first", Toast.LENGTH_LONG).show();
+            buzzError();
             return;
         }
         int limit = new SettingsStorage(this).getMealLimit();
@@ -1031,6 +1035,7 @@ public class ScheduleActivity extends Activity {
         if (!MealLimit.canFeed(mealsToday, limit)) {
             Toast.makeText(this, "Daily limit reached (" + mealsToday + " of " + limit
                     + " meals). You can change it in Settings.", Toast.LENGTH_LONG).show();
+            buzzError();
             return;
         }
         Integer gramsOrNull = feedNowGrams();
@@ -1048,11 +1053,14 @@ public class ScheduleActivity extends Activity {
                                     if (feeder.isConnected()) {
                                         feeder.send(FeederMessage.feedCommand(grams));
                                         Toast.makeText(this, "Firebase unavailable; Feed Now sent by Bluetooth backup", Toast.LENGTH_LONG).show();
+                                        buzzSuccess();
                                     } else {
                                         Toast.makeText(this, "Firebase feeding record failed: " + error, Toast.LENGTH_LONG).show();
+                                        buzzError();
                                     }
                                 } else {
                                     Toast.makeText(this, "Feed Now command saved to Firebase", Toast.LENGTH_SHORT).show();
+                                    buzzSuccess();
                                 }
                             });
                             return Unit.INSTANCE;
@@ -1060,13 +1068,26 @@ public class ScheduleActivity extends Activity {
                     } else {
                         if (feeder.isConnected()) {
                             feeder.send(FeederMessage.feedCommand(grams));
+                            buzzSuccess();
                         } else {
                             Toast.makeText(this, "Firebase is not signed in and feeder is not connected", Toast.LENGTH_SHORT).show();
+                            buzzError();
                         }
                     }
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    /** Feed now vibrations (Haptics.kt): "done" when it was sent, "nope" when it wasn't. */
+    private void buzzSuccess() {
+        View button = findViewById(R.id.feedNowButton);
+        if (button != null) com.example.pettracker.Haptics.success(button);
+    }
+
+    private void buzzError() {
+        View button = findViewById(R.id.feedNowButton);
+        if (button != null) com.example.pettracker.Haptics.error(button);
     }
 
 }

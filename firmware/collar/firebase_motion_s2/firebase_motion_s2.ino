@@ -29,6 +29,10 @@
     Without Wi-Fi the collar keeps counting. It retries Wi-Fi every 15 s.
     Days that ended while offline are kept (up to 7) and sent when it is back.
 
+  Indoor location (COL-9.5, see indoor_location.h):
+    With no GPS fix, the collar scans nearby Wi-Fi once a minute and asks
+    LocationAPI (Unwired Labs) where it is: collars/<collar ID>/latest/indoor
+
   Needs secrets.h in this folder (copy secrets.example.h).
 */
 
@@ -44,6 +48,7 @@
 #include "activity.h"
 #include "sleep.h"
 #include "find_my_pet.h"
+#include "indoor_location.h"
 
 // ---------- Settings ----------
 
@@ -1181,6 +1186,18 @@ void uploadLatest() {
     }
   }
 
+  // ---------- Indoor location (COL-9.5, Wi-Fi) ----------
+
+  if (latestIndoor.valid) {
+    JsonObject indoor = latest["indoor"].to<JsonObject>();
+
+    indoor["latitude"] = latestIndoor.latitude;
+    indoor["longitude"] = latestIndoor.longitude;
+    indoor["accuracyMeters"] = latestIndoor.accuracyMeters;
+    indoor["accessPoints"] = latestIndoor.accessPoints;
+    indoor["ageMs"] = (uint32_t)(millis() - latestIndoor.atMs);
+  }
+
   latest["receivedAt"][".sv"] = "timestamp";
   data["seenAt"][".sv"] = "timestamp";
 
@@ -1475,6 +1492,15 @@ void loop() {
     uploadLatest();
     checkFindCommand();   // COL-12: did the owner tap Find my pet or Stop?
   }
+
+  // COL-9.5: no GPS fix (inside a building)? Ask where we are from nearby Wi-Fi
+  lockData();
+  bool gpsFixFresh =
+    latestGps.everFixed &&
+    (uint32_t)(millis() - latestGps.lastFixMs) < GPS_FRESH_MS;
+  unlockData();
+
+  checkIndoorLocation(gpsFixFresh);
 
   if (daysDue) {
     daysDue = false;

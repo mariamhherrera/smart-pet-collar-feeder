@@ -17,3 +17,8 @@
 // the pet owner's account. The pet owner links the collar in the app.
 #define FIREBASE_TEST_EMAIL "collar@example.com"
 #define FIREBASE_TEST_PASSWORD "collar-password"
+
+// Indoor location (COL-9.5): my.unwiredlabs.com > Access Tokens
+#define UNWIRED_TOKEN "your-locationapi-token"
+// Use the region your token belongs to (us1 = North America)
+#define UNWIRED_URL "https://us1.unwiredlabs.com/v2/process"

@@ -7,8 +7,8 @@
     <color name="primary_light">#123F3A</color>    <!-- behind teal icons -->
     <color name="background">#101615</color>      <!-- dark green-black, not pure black -->
     <color name="text_primary">#F1F5F4</color>
-    <color name="text_secondary">#A9B6B3</color>
-    <color name="text_muted">#7C8B88</color>
+    <color name="text_secondary">#BAC6C3</color>
+    <color name="text_muted">#8D9B98</color>
     <color name="hero">#12332D</color>
     <color name="card_border">#273330</color>
     <color name="tile">#222D2B</color>

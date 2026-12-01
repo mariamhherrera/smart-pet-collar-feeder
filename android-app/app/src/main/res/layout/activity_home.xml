@@ -206,7 +206,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text=""
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             android:textColor="@color/text_secondary" />
 
                         <!-- "🔥 6-day streak" or "✨ Start a new streak today" -->
@@ -330,7 +330,7 @@
                 style="@style/Pt.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp">
+                android:layout_marginTop="16dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -388,7 +388,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="Waiting for the collar"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             android:textColor="@color/text_secondary"
                             android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:maxLines="3"
@@ -415,7 +415,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text=""
-                                android:textSize="12sp"
+                                android:textSize="13sp"
                                 android:fontFamily="@font/plus_jakarta_sans_bold"
                                 android:layout_marginStart="6dp" />
                         </LinearLayout>
@@ -464,7 +464,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="Waiting for the feeder"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             android:textColor="@color/text_secondary"
                             android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:maxLines="2"
@@ -581,7 +581,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="See the Collar page"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             android:textColor="@color/text_on_scene"
                             android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:maxLines="1"
@@ -671,7 +671,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="Set a schedule"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             android:textColor="@color/text_on_scene"
                             android:fontFamily="@font/plus_jakarta_sans_semibold"
                             android:maxLines="1"
@@ -708,7 +708,7 @@
                         android:layout_height="wrap_content"
                         android:text=""
                         style="@style/Pt.Body"
-                        android:textSize="12sp" />
+                        android:textSize="13sp" />
                 </LinearLayout>
 
                 <!-- Feed now gives one meal, the same grams as the Per meal tile on the Feeder page -->
@@ -764,7 +764,7 @@
                     android:gravity="center"
                     android:text=""
                     style="@style/Pt.Body"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:layout_marginTop="10dp" />
             </LinearLayout>
 
@@ -836,7 +836,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text=""
-                        android:textSize="12sp"
+                        android:textSize="13sp"
                         android:textColor="@color/text_on_scene"
                         android:fontFamily="@font/plus_jakarta_sans_semibold"
                         android:maxLines="1"
@@ -856,7 +856,7 @@
                     android:paddingEnd="9dp"
                     android:paddingTop="3dp"
                     android:paddingBottom="3dp"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:fontFamily="@font/plus_jakarta_sans_extrabold"
                     android:visibility="gone" />
             </FrameLayout>

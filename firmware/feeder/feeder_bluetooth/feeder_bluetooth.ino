@@ -126,7 +126,7 @@ unsigned long lastLevelCheck = 0;
 
 const int HX711_DT_PIN  = 16;  // HX711 data line
 const int HX711_SCK_PIN = 4;    // HX711 clock line
-const float SCALE_CAL_FACTOR = -378.0;       // counts per gram, found with scale_calibration (233 g test weight)
+const float SCALE_CAL_FACTOR =-417.525;      // counts per gram, found with scale_calibration (364 g test weight)
 const int   MIN_DISPENSED_G  = 5;             // less than this after a feed = ERR NO FOOD (meals are 10 g or more)
 const int   SETTLE_MS        = 800;         // wait after the plate closes, so kibble stops moving
 

@@ -173,7 +173,7 @@ class ProfileActivity : Activity() {
                         showDialogError(error)
                     } else {
                         currentDialog?.dismiss()
-                        Toast.makeText(this, "Collar unpaired", Toast.LENGTH_SHORT).show()
+                        PetMessage.show(this, "Collar unpaired")
                         showCollar(null)
                     }
                 }
@@ -213,7 +213,7 @@ class ProfileActivity : Activity() {
                 return
             }
         }
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        PetMessage.show(this, message, true)
     }
 
     /** Shows the Meals per day card with its - and + buttons (1 to 6). */
@@ -291,11 +291,7 @@ class ProfileActivity : Activity() {
         }
 
         if (species == "Select species") {
-            Toast.makeText(
-                this,
-                "Select Dog or Cat",
-                Toast.LENGTH_SHORT
-            ).show()
+            PetMessage.show(this, "Select Dog or Cat")
             return
         }
 
@@ -354,11 +350,7 @@ class ProfileActivity : Activity() {
 
         } else {
 
-            Toast.makeText(
-                this,
-                "Could not save profile",
-                Toast.LENGTH_LONG
-            ).show()
+            PetMessage.show(this, "Could not save profile", true)
         }
     }
 

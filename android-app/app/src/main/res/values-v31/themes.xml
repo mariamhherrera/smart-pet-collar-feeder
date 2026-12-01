@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer: splash screen when the app opens. Deep teal with the app icon
+     (white paw, orange collar, gold tag) in a lighter teal circle. Older phones skip it. -->
+<resources>
+    <style name="Theme.Pettracker.Launch" parent="Theme.Pettracker">
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/splash_icon_circle</item>
+    </style>
+</resources>

@@ -23,6 +23,10 @@
         <item name="android:buttonStyle">@style/Widget.Pettracker.Button</item>
     </style>
 
+    <!-- First screen the app opens (login, which skips to Home when logged in).
+         On Android 12+ it shows our splash screen first (values-v31/themes.xml). -->
+    <style name="Theme.Pettracker.Launch" parent="Theme.Pettracker" />
+
     <!-- Rounded teal button with white text -->
     <style name="Widget.Pettracker.Button" parent="android:Widget.Material.Button">
         <item name="android:background">@drawable/bg_primary_button</item>

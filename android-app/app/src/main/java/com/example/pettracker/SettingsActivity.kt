@@ -149,7 +149,7 @@ class SettingsActivity : Activity() {
     private fun setHomeFromCollar() {
         val uid = auth.currentUser?.uid ?: return
         val collarId = CollarLink(this, uid).collarId ?: run {
-            Toast.makeText(this, "No collar paired. Pair it in the pet profile first.", Toast.LENGTH_LONG).show()
+            PetMessage.show(this, "No collar paired. Pair it in the pet profile first.", true)
             return
         }
         PetCloudRepository(uid, collarId).loadLatestCollar(
@@ -157,16 +157,15 @@ class SettingsActivity : Activity() {
                 runOnUiThread {
                     val reading = CollarReading.fromMap(row)
                     if (reading == null || !reading.hasLocation()) {
-                        Toast.makeText(this, "The collar has no GPS position yet. Try outside or near a window.",
-                            Toast.LENGTH_LONG).show()
+                        PetMessage.show(this, "The collar has no GPS position yet. Try outside or near a window.", true)
                     } else {
                         settings.setHome(reading.latitude!!, reading.longitude!!)
                         showHome()
-                        Toast.makeText(this, "Home saved. Tap Save settings to keep a copy online.", Toast.LENGTH_LONG).show()
+                        PetMessage.show(this, "Home saved. Tap Save settings to keep a copy online.", true)
                     }
                 }
             },
-            onError = { message -> runOnUiThread { Toast.makeText(this, "Firebase error: $message", Toast.LENGTH_LONG).show() } }
+            onError = { message -> runOnUiThread { PetMessage.show(this, "Firebase error: $message", true) } }
         )
     }
 

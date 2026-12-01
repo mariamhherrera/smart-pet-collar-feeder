@@ -87,13 +87,7 @@ class RegisterActivity : Activity() {
 
                     } else {
 
-                        Toast.makeText(
-                            this,
-                            "Registration failed: " +
-                                    (task.exception?.localizedMessage
-                                        ?: "Unknown error"),
-                            Toast.LENGTH_LONG
-                        ).show()
+                        PetMessage.show(this, "Registration failed: " + (task.exception?.localizedMessage ?: "Unknown error"), true)
                     }
                 }
         }

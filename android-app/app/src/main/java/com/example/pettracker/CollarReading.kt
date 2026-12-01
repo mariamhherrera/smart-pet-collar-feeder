@@ -25,7 +25,9 @@ data class CollarReading(
     val restingSeconds: Long = 0,
     val walkingSeconds: Long = 0,
     val runningSeconds: Long = 0,
-    val wifiSignal: Int? = null
+    val wifiSignal: Int? = null,
+    /** COL-9.5: true when the position comes from nearby Wi-Fi (indoors), not the GPS. */
+    val indoor: Boolean = false
 ) {
     /** COL-2.2: "Resting", "Walking" or "Running". Null for the first 4 seconds after the collar starts. */
     fun activityLabel(): String? = when (activity) {
@@ -89,6 +91,17 @@ data class CollarReading(
             var longitude = number(row["longitude"] ?: row["lon"] ?: gps?.get("longitude"))
             if (latitude == 0.0 && longitude == 0.0) { latitude = null; longitude = null }
 
+            // COL-9.5: no GPS fix (inside a building)? Use the Wi-Fi position the collar sends in "indoor".
+            var indoor = false
+            if (latitude == null || longitude == null) {
+                val wifiSpot = row["indoor"] as? Map<*, *>
+                val lat = number(wifiSpot?.get("latitude"))
+                val lon = number(wifiSpot?.get("longitude"))
+                if (lat != null && lon != null && !(lat == 0.0 && lon == 0.0)) {
+                    latitude = lat; longitude = lon; indoor = true
+                }
+            }
+
             // COL-2: activity and today's totals (only the new collar firmware sends them)
             val today = row["today"] as? Map<*, *>
             return CollarReading(
@@ -99,7 +112,8 @@ data class CollarReading(
                 restingSeconds = number(today?.get("restingSeconds"))?.toLong() ?: 0L,
                 walkingSeconds = number(today?.get("walkingSeconds"))?.toLong() ?: 0L,
                 runningSeconds = number(today?.get("runningSeconds"))?.toLong() ?: 0L,
-                wifiSignal = number(row["wifiSignal"])?.toInt()
+                wifiSignal = number(row["wifiSignal"])?.toInt(),
+                indoor = indoor
             )
         }
 

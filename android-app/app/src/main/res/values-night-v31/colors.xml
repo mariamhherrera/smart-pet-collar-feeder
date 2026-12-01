@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+, dark mode: see-through glass bars (Premium.kt) -->
+<resources>
+    <color name="frost_fill">#991E2826</color>
+    <color name="nav_glass">#B326332F</color>
+</resources>

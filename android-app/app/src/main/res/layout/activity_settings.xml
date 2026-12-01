@@ -339,6 +339,23 @@
                     style="@style/Pt.Body"
                     android:textSize="13sp"
                     android:layout_marginTop="10dp" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/card_border"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="12dp" />
+
+                <!-- Changes right away, no need to tap Save -->
+                <Switch
+                    android:id="@+id/switchTopBarDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Show today's date in the top bar"
+                    android:textSize="14sp"
+                    android:textColor="@color/text_primary"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold" />
             </LinearLayout>
 
             <TextView

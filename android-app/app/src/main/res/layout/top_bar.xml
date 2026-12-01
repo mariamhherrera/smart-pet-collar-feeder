@@ -14,8 +14,9 @@
     android:paddingTop="12dp"
     android:paddingBottom="6dp">
 
-    <!-- The capsule -->
+    <!-- The capsule (Premium.kt turns it into real glass and tightens it on scroll) -->
     <LinearLayout
+        android:id="@+id/topBarCapsule"
         android:layout_width="match_parent"
         android:layout_height="60dp"
         android:orientation="horizontal"

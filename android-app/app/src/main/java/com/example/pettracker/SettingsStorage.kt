@@ -62,6 +62,11 @@ class SettingsStorage(context: Context) {
         get() = prefs.getString(KEY_APPEARANCE, Appearance.SYSTEM) ?: Appearance.SYSTEM
         set(value) = prefs.edit().putString(KEY_APPEARANCE, value).apply()
 
+    /** Show today's date next to the page name in the top bar ("Home · Tue, Dec 1"). Off by default. */
+    var showDateInTopBar: Boolean
+        get() = prefs.getBoolean(KEY_TOP_BAR_DATE, false)
+        set(value) = prefs.edit().putBoolean(KEY_TOP_BAR_DATE, value).apply()
+
     /** COL-6: size of the safe zone around home, in metres. */
     var safeRadius: Int
         get() = prefs.getInt(KEY_SAFE_RADIUS, DEFAULT_SAFE_RADIUS)
@@ -107,6 +112,7 @@ class SettingsStorage(context: Context) {
         private const val KEY_HOME_LAT = "home_lat"
         private const val KEY_HOME_LON = "home_lon"
         private const val KEY_APPEARANCE = "appearance"
+        private const val KEY_TOP_BAR_DATE = "top_bar_date"
         private const val KEY_KCAL_PER_GRAM = "kcal_per_gram"
         private const val KEY_VET_GRAMS = "vet_grams_per_day"
         private const val KEY_FOOD_UNIT = "food_unit"

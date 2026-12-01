@@ -13,6 +13,8 @@ import android.content.res.ColorStateList
 import android.view.HapticFeedbackConstants
 import android.widget.Button
 import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.RadioGroup
 import android.widget.TextView
 import com.example.pettracker.bluetooth.BluetoothLink
@@ -54,6 +56,7 @@ class HomeActivity : Activity() {
     private var feederStatusListener: ValueEventListener? = null
     private var lastFeederStatus: Map<String, Any>? = null
     private var collarId: String? = null   // the collar linked to the pet (COM-4)
+    private var feederPaired: Boolean? = null   // Get started checklist: null until Firebase answers
     private var resumed = false
 
     // Collar online check: the collar sends every 5 seconds, so 30 seconds of silence = offline
@@ -160,6 +163,13 @@ class HomeActivity : Activity() {
             refreshHome()
         }
 
+        // Get started checklist: "Hide" keeps it hidden for this account on this phone
+        findViewById<View>(R.id.buttonSetupHide).setOnClickListener {
+            val uid = auth.currentUser?.uid ?: return@setOnClickListener
+            getSharedPreferences(SETUP_PREFS, MODE_PRIVATE).edit().putBoolean("hidden_$uid", true).apply()
+            showSetupChecklist()
+        }
+
         showPetInformation()
     }
 
@@ -217,8 +227,14 @@ class HomeActivity : Activity() {
                     detachCloudListeners()
                     attachCloudListeners()
                 }
+                showSetupChecklist()
             }
         }
+        // Get started checklist: is a feeder paired with this account?
+        FeederLink(uid).load { feederId ->
+            runOnUiThread { feederPaired = feederId != null; showSetupChecklist() }
+        }
+        showSetupChecklist()
         clockHandler.post(refreshCollarStatus)
         if (hasBluetoothPermissions()) startFeeder() // Bluetooth backup for Feed Now
     }
@@ -343,6 +359,7 @@ class HomeActivity : Activity() {
         private const val LOOK_AWAY = 2    // nature
 
         const val FEED_LOCK_MS = 3_000L
+        const val SETUP_PREFS = "setup_checklist"   // Get started checklist: "Hide" per account
         const val FEEDINGS_TO_LOAD = 20
     }
 
@@ -364,6 +381,7 @@ class HomeActivity : Activity() {
                     BottomNav.showPetInitial(this, synced.name)
                 }
                 if (!isFinishing && synced != null) showPetKind(synced.species)
+                if (!isFinishing) showSetupChecklist()
             }
         }
 
@@ -737,6 +755,62 @@ class HomeActivity : Activity() {
     }
 
     /** The 7 day circles: teal = goal met, outline = today (not yet), grey = missed. */
+    /**
+     * Get started checklist (SetupChecklist): add the pet, pair the collar, pair the feeder,
+     * set a meal schedule. Done steps get a check; tap a step that is not done to open its page.
+     * Hidden once all 4 are done, after "Hide", and until we know whether a feeder is paired.
+     */
+    private fun showSetupChecklist() {
+        val card = findViewById<View>(R.id.cardSetup)
+        val uid = auth.currentUser?.uid ?: return
+        val feeder = feederPaired
+        if (feeder == null) { card.visibility = View.GONE; return }
+
+        val state = SetupChecklist.State(
+            pet = database.getPetProfile(uid) != null,
+            collar = collarId != null,
+            feeder = feeder,
+            schedule = ScheduleStorage(this).meals.isNotEmpty()
+        )
+        val hidden = getSharedPreferences(SETUP_PREFS, MODE_PRIVATE).getBoolean("hidden_$uid", false)
+        if (!SetupChecklist.shouldShow(state, hidden)) { card.visibility = View.GONE; return }
+        card.visibility = View.VISIBLE
+
+        findViewById<TextView>(R.id.textSetupProgress).text = SetupChecklist.progressText(state)
+        findViewById<ProgressBar>(R.id.progressSetup).progress = SetupChecklist.doneCount(state)
+
+        val list = findViewById<LinearLayout>(R.id.layoutSetupSteps)
+        list.removeAllViews()
+        val next = SetupChecklist.nextStep(state)
+        for (step in SetupChecklist.Step.values()) {
+            val done = state.isDone(step)
+            val row = layoutInflater.inflate(R.layout.item_setup_step, list, false)
+            val status = row.findViewById<ImageView>(R.id.imageStepStatus)
+            status.setBackgroundResource(if (done) R.drawable.bg_step_done else R.drawable.bg_step_todo)
+            if (done) status.setImageResource(R.drawable.ic_check) else status.setImageDrawable(null)
+            val title = row.findViewById<TextView>(R.id.textStepTitle)
+            title.text = step.title
+            title.alpha = if (done) 0.55f else 1f
+            if (step == next) title.setTextColor(getColor(R.color.primary))   // the step to do now
+            row.findViewById<TextView>(R.id.textStepHint).text = if (done) "Done" else step.hint
+            row.findViewById<View>(R.id.imageStepGo).visibility = if (done) View.INVISIBLE else View.VISIBLE
+            if (done) row.isClickable = false else row.setOnClickListener { openSetupStep(step) }
+            row.contentDescription = step.title + if (done) ", done" else ""
+            list.addView(row)
+        }
+    }
+
+    private fun openSetupStep(step: SetupChecklist.Step) {
+        val page = when (step) {
+            SetupChecklist.Step.PET -> ProfileActivity::class.java
+            SetupChecklist.Step.COLLAR -> PairCollarActivity::class.java
+            SetupChecklist.Step.FEEDER -> PairFeederActivity::class.java
+            SetupChecklist.Step.SCHEDULE -> ScheduleActivity::class.java
+        }
+        startActivity(Intent(this, page))
+    }
+
+
     private fun showGoalWeek(dots: List<GoalStreak.Dot>) {
         dots.forEachIndexed { i, dot ->
             val view = findViewById<TextView>(goalDayIds[i])

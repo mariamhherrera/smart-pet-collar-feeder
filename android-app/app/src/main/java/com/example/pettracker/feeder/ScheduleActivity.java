@@ -333,13 +333,8 @@ public class ScheduleActivity extends Activity {
         int mealsPerDay = shareBy();
         double kcalPerGram = settings.getKcalPerGram();
         Integer vetPerDay = settings.getVetGramsPerDay();
-        // ABF-4.1: the food's calories, on the slim row under the tiles
-        TextView foodLabel = findViewById(R.id.textFoodLabelValue);
-        boolean labelSet = kcalPerGram != FoodLabel.NOT_SET;
-        foodLabel.setText(labelSet
-                ? FoodCalories.display(kcalPerGram, FoodCalories.unitFrom(settings.getFoodUnit()))
-                : "Add ›");
-        foodLabel.setTextColor(getColor(labelSet ? R.color.text_primary : R.color.accent_dark));
+        // ABF-4.1: the food's calories, under the tiles
+        showCalorieContent(kcalPerGram, settings);
         TextView grams = findViewById(R.id.textGramsPerMeal);
         TextView label = findViewById(R.id.textGramsLabel);
         View tile = findViewById(R.id.tileGramsPerMeal);
@@ -624,6 +619,46 @@ public class ScheduleActivity extends Activity {
     /** What the day's food is shared by: the meals per day, never fewer than the meal times on the list. */
     private int shareBy() {
         return Math.max(chosenMealLimit(), meals.size());
+    }
+
+    /**
+     * The Calorie content card. Not set yet: "Step 1 · Required first", because the grams per meal
+     * are calculated from it. Set: a slim row with the value, tap to change it (new food).
+     */
+    private void showCalorieContent(double kcalPerGram, SettingsStorage settings) {
+        boolean set = kcalPerGram != FoodLabel.NOT_SET;
+        float dp = getResources().getDisplayMetrics().density;
+        View row = findViewById(R.id.rowFoodLabel);
+        TextView badge = findViewById(R.id.textCalorieBadge);
+        TextView title = findViewById(R.id.textCalorieTitle);
+        TextView hint = findViewById(R.id.textCalorieHint);
+        TextView value = findViewById(R.id.textFoodLabelValue);
+        View edit = findViewById(R.id.imageCalorieEdit);
+
+        row.setBackgroundResource(set ? R.drawable.bg_card : R.drawable.bg_card_required);
+        int padH = Math.round(14 * dp), padV = Math.round((set ? 10 : 14) * dp);
+        row.setPadding(padH, padV, padH, padV);
+        badge.setVisibility(set ? View.GONE : View.VISIBLE);
+        edit.setVisibility(set ? View.VISIBLE : View.GONE);
+
+        // Title: small grey label once set, bigger and darker while it is the first step
+        title.setAllCaps(set);
+        title.setTextSize(set ? 11 : 17);
+        title.setTextColor(getColor(set ? R.color.text_secondary : R.color.text_primary));
+        hint.setText(set ? "Changed food? Tap to update"
+                : "From the food bag. The grams per meal are calculated from it.");
+
+        if (set) {
+            value.setText(FoodCalories.display(kcalPerGram, FoodCalories.unitFrom(settings.getFoodUnit())));
+            value.setTextColor(getColor(R.color.text_primary));
+            value.setBackground(null);
+            value.setPadding(0, 0, 0, 0);
+        } else {
+            value.setText("Add ›");
+            value.setTextColor(getColor(R.color.accent_dark));
+            value.setBackgroundResource(R.drawable.bg_add_soft);
+            value.setPadding(Math.round(12 * dp), Math.round(8 * dp), Math.round(12 * dp), Math.round(8 * dp));
+        }
     }
 
     /** True while the grams can't be calculated yet: no calorie content and no vet amount. */

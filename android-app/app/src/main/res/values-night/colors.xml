@@ -16,6 +16,7 @@
     <color name="accent">#FB923C</color>
     <color name="accent_dark">#FDBA74</color>
     <color name="accent_light">#3A2414</color>
+    <color name="required_border">#7A3E1E</color>  <!-- border of a "Step 1 · Required first" card -->
 
     <color name="heart">#F87171</color>
     <color name="heart_light">#3B1416</color>

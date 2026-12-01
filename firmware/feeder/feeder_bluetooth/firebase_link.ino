@@ -398,12 +398,27 @@ void checkPairing() {
   fbUid = owner;
   if (fbUid.length() > 0) {
     Serial.println("Paired with the app! Using this owner's schedule and Feed Now.");
+    startFreshForNewOwner();
     lastSettingsMs = 0;                              // read the schedule and meal limit now
     lastStatusMs = 0;
   } else {
     Serial.println("Unpaired in the app. Pair it again on the Feeder page (ID " + feederId + ").");
   }
 }
+// A different account paired the feeder: today's meal count belonged to the old account,
+// so the new owner starts at 0 (or the feeder said "limit reached" on a brand new account).
+// The last owner is kept in flash, so a restart with the same owner keeps the count.
+void startFreshForNewOwner() {
+  if (storage.getString("owner", "") == fbUid) return;   // same owner as before
+  storage.putString("owner", fbUid);
+  feedsToday = 0;
+  mealsDoneToday = 0;
+  doneTodayLoaded = true;      // don't load the old owner's count from flash afterwards
+  saveFeedsToday();
+  saveDoneToday();
+  Serial.println("New owner: today's meal count starts at 0.");
+}
+
 void sendStatus() {
   lastStatusMs = millis();
   JsonDocument status;
